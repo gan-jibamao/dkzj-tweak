@@ -37,7 +37,7 @@ Unity 2022.3 IL2CPP · arm64 thin · metadata v31 · 目标版本 **1.7.0 (build
 | 拾取范围 1–5 | hook `DropItemEntity.OnUpdateCheckRange` → `AbsorbRange` 字段 ×N（memo 防叠乘）|
 | 僚机 CD 清零 | 每帧 `EntityHero._wingSkillCdTime`/`_curWingSkillTime`=0 + `get_IsWingEnergyFull`→true |
 | 无限刷新 | `RandomSkillResult.RefreshCount` 每帧写 99（OnOpen 时记下 data 指针）|
-| 免广告领奖 | hook `HotFix.ADModuleMgr.CheckAndPlayVideo(source, onClose)` → 不播广告，直接调 `onClose(true)`；`HotFix.AdData.GetLeftAdCount` → 999（不限次数）|
+| 免广告领奖 | hook `HotFix.ADModuleMgr.CheckAndPlayVideo(source, onClose)` → 不播广告，直接调 `onClose(true)`（每天次数仍受服务器 `PurchaseCountFull` 限制）|
 
 - **状态持久化**：18 个开关/滑块存 `NSUserDefaults`（key `dk_god`/`dk_dmg`/…），面板打开时恢复并立即 `dk_set_*` 生效。
 
@@ -79,7 +79,8 @@ cd .. && sh tools/build_deb.sh        # → dist/com.minis.dkzj_0.3_iphoneos-arm
 
 ## 版本
 
-- **v0.12** — 免广告领奖 + 无限领：hook `HotFix.ADModuleMgr.CheckAndPlayVideo(source, onClose:Action<bool>)` → 开关开时不播广告直接调 `onClose(true)`；`HotFix.AdData.GetLeftAdCount(int)` → 返 999（每天看广告次数不限，客户端侧）。
+- **v0.13** — 撤「无限领」GetLeftAdCount hook（服务器 `ErrorCode.PurchaseCountFull` 校验，客户端无效）；保留免广告领奖。
+- **v0.12** — 免广告领奖：hook `HotFix.ADModuleMgr.CheckAndPlayVideo(source, onClose:Action<bool>)` → 开关开时不播广告直接调 `onClose(true)`（实测成了）。
 - **v0.11** — 第 4 页 + 「免广告领奖」开关（`dk_noad`）。
 - **v0.10** — 撤无限体力（服务器 `VitalityIsNotEnough` 校验，客户端改无效）。
 - **v0.9** — 无限体力修（get_UserVitality 返回 Proto.Common.UserVitality 对象，改 value_/maxValue_）。

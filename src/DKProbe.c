@@ -734,13 +734,6 @@ static void hook_showreward(void *self, void *p0, void *p1, void *p2, void *p3, 
     call_action(p3);   // onClose
 }
 
-static long (*orig_leftadcount)(void *, long, void *);
-static long hook_leftadcount(void *self, long adId, void *rg) {
-    long v = orig_leftadcount(self, adId, rg);
-    if (g_noad) return 999;
-    return v;
-}
-
 typedef void (*ADMGR_FN)(void *, void *, void *, void *);
 static ADMGR_FN orig_admgr_ck = NULL;
 static void hook_admgr_ck(void *self, void *source, void *onClose, void *rg) {
@@ -1035,11 +1028,7 @@ static int auto_install(void) {
                 const MethodInfo *m9 = p_class_get_method_from_name(ac2, "ShowRewardAd", 9);
                 if (m9) ((MSHookFn)g_msh)(mi_ptr(m9), (void *)hook_showreward, (void **)&orig_showreward);
             }
-            Il2CppClass *add_ = find_class("HotFix", "AdData");
-            if (add_) {
-                const MethodInfo *ml = p_class_get_method_from_name(add_, "GetLeftAdCount", 1);
-                if (ml) ((MSHookFn)g_msh)(mi_ptr(ml), (void *)hook_leftadcount, (void **)&orig_leftadcount);
-            }
+            // GetLeftAdCount→999 已撤：服务器 PurchaseCountFull 校验，客户端无效
             Il2CppClass *adm = find_class("HotFix", "ADModuleMgr");
             if (adm) {
                 const MethodInfo *m2 = p_class_get_method_from_name(adm, "CheckAndPlayVideo", 2);
