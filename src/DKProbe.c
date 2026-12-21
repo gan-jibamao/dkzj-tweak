@@ -739,9 +739,14 @@ static void hook_base_open(void *self, void *data, void *rg) {
 }
 
 /* ---------- v0.19: 自动刷关（结算自动关 → 回主界面自动点开始） ---------- */
-extern void *dispatch_get_main_queue(void);
-extern unsigned long long dispatch_time(unsigned long long when, long long delta);
-extern void dispatch_after_f(unsigned long long when, void *queue, void *context, void (*work)(void *));
+static void *(*p_dgq)(void) = NULL;
+static unsigned long long (*p_dtime)(unsigned long long, long long) = NULL;
+static void (*p_dafter)(unsigned long long, void *, void *, void (*)(void *)) = NULL;
+static void ap_resolve(void) {
+    if (!p_dgq) p_dgq = dlsym(RTLD_DEF, "dispatch_get_main_queue");
+    if (!p_dtime) p_dtime = dlsym(RTLD_DEF, "dispatch_time");
+    if (!p_dafter) p_dafter = dlsym(RTLD_DEF, "dispatch_after_f");
+}
 
 static volatile int g_autoplay = 0;
 static void *g_result_view = NULL, *g_map_view = NULL;
@@ -769,8 +774,10 @@ static void hook_result_open(void *self, void *data, void *rg) {
     al("RESULT_OPEN");
     if (!g_autoplay) return;
     g_result_view = self;
-    dispatch_after_f(dispatch_time(0, 2000000000LL), dispatch_get_main_queue(), NULL, ap_close_result);
-    dispatch_after_f(dispatch_time(0, 5000000000LL), dispatch_get_main_queue(), NULL, ap_map_start);
+    ap_resolve();
+    if (!p_dgq || !p_dtime || !p_dafter) { al("NO_DISPATCH"); return; }
+    p_dafter(p_dtime(0, 2000000000LL), p_dgq(), NULL, ap_close_result);
+    p_dafter(p_dtime(0, 5000000000LL), p_dgq(), NULL, ap_map_start);
 }
 static void hook_map_open(void *self, void *data, void *rg) {
     orig_map_open(self, data, rg);
