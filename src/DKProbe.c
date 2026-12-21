@@ -67,6 +67,7 @@ static Il2CppClass *(*p_class_get_parent)(Il2CppClass *);
 static int (*p_class_instance_size)(Il2CppClass *);
 static FieldInfo *(*p_class_get_fields)(Il2CppClass *, void **);
 static const char *(*p_field_get_name)(FieldInfo *);
+static const void *(*p_field_get_type)(FieldInfo *);
 static size_t (*p_field_get_offset)(FieldInfo *);
 static const MethodInfo *(*p_class_get_methods)(Il2CppClass *, void **);
 static const char *(*p_method_get_name)(const MethodInfo *);
@@ -100,6 +101,7 @@ static int resolve_api(void) {
     R(p_class_instance_size, "il2cpp_class_instance_size");
     R(p_class_get_fields, "il2cpp_class_get_fields");
     R(p_field_get_name, "il2cpp_field_get_name");
+    R(p_field_get_type, "il2cpp_field_get_type");
     R(p_field_get_offset, "il2cpp_field_get_offset");
     R(p_class_get_methods, "il2cpp_class_get_methods");
     R(p_method_get_name, "il2cpp_method_get_name");
@@ -544,6 +546,8 @@ static volatile int g_pick_mult = 1;
 static volatile int g_wingcd_on = 0;
 static volatile int g_refresh_on = 0;
 static volatile int g_vit_on = 0;
+
+
 static void *g_rsr = NULL;
 static int g_o_absorb = -1, g_o_refreshcount = -1, g_o_wingcd = -1, g_o_wingcur = -1;
 static void *g_drop_klass = NULL;
@@ -726,11 +730,15 @@ static void hook_drop_checkrange(void *self, void *rg) {
     orig_drop_checkrange(self, rg);
 }
 
-static long (*orig_getvitality)(void *, void *);
-static long hook_getvitality(void *self, void *rg) {
-    long v = orig_getvitality(self, rg);
-    if (g_vit_on) return 999;
-    return v;
+static void *(*orig_getvitality)(void *, void *);
+static int g_o_vitval = -1, g_o_vitmax = -1;
+static void *hook_getvitality(void *self, void *rg) {
+    void *o = orig_getvitality(self, rg);
+    if (g_vit_on && o) {
+        if (g_o_vitval >= 0) *(int *)((char *)o + g_o_vitval) = 999;
+        if (g_o_vitmax >= 0) *(int *)((char *)o + g_o_vitmax) = 999;
+    }
+    return o;
 }
 
 static int (*orig_wingfull)(void *, void *);
@@ -967,11 +975,18 @@ static int auto_install(void) {
             if (mw) ((MSHookFn)g_msh)(mi_ptr(mw), (void *)hook_wingfull, (void **)&orig_wingfull);
         }
         if (rsr && g_o_refreshcount < 0) g_o_refreshcount = fld_off(rsr, "RefreshCount");
+        // 无限体力: get_UserVitality 返回 Proto.Common.UserVitality 对象 → 写 value_/maxValue_
         Il2CppClass *ldm = find_class("HotFix", "LoginDataModule");
         if (ldm) {
             const MethodInfo *mv = p_class_get_method_from_name(ldm, "get_UserVitality", 0);
             if (mv) ((MSHookFn)g_msh)(mi_ptr(mv), (void *)hook_getvitality, (void **)&orig_getvitality);
         }
+        Il2CppClass *uv = find_class("Proto.Common", "UserVitality");
+        if (uv) {
+            if (g_o_vitval < 0) g_o_vitval = fld_off(uv, "value_");
+            if (g_o_vitmax < 0) g_o_vitmax = fld_off(uv, "maxValue_");
+        }
+
     }
     if (!g_ai_attr) {
         Il2CppClass *ad = find_class("HotFix.Common", "AttributeData");
