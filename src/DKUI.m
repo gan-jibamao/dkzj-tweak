@@ -38,7 +38,6 @@ extern void dk_set_spdpct(int v);
 extern void dk_set_bspdpct(int v);
 extern void dk_set_autopick(int v);
 extern void dk_set_pick(int v);
-extern void dk_set_wingcd(int v);
 extern void dk_set_noad(int v);
 
 static void *ui_str(const char *utf8) {
@@ -97,14 +96,14 @@ static UIView *g_p2[48]; static int g_p2n = 0;
 static UIView *g_p3[48]; static int g_p3n = 0;
 static UIView *g_p4[48]; static int g_p4n = 0;
 
-#define N_SW 7
+#define N_SW 6
 #define N_SL 22
 
 static UISwitch *g_sw[N_SW];
 static UISlider *g_sl[N_SL];
 static UILabel  *g_slLbl[N_SL];
 
-static const char *k_sw[N_SW] = { "dk_god", "dk_crit", "dk_seckill", "dk_supercrit", "dk_autopick", "dk_wingcd", "dk_noad" };
+static const char *k_sw[N_SW] = { "dk_god", "dk_crit", "dk_seckill", "dk_supercrit", "dk_autopick", "dk_noad" };
 static const char *k_sl[N_SL] = { "dk_dmg", "dk_atk", "dk_speed", "dk_aspd", "dk_exp",
                                   "dk_critv", "dk_scv", "dk_hp", "dk_drop", "dk_bspd",
                                   "dk_range", "dk_hurtdec", "dk_back", "dk_life",
@@ -116,7 +115,7 @@ static const char *t_sl[N_SL] = { "伤害倍率", "攻击倍率", "移速", "攻
                                   "元素暴击率", "元素暴伤", "幸运", "回血量", "受击硬直",
                                   "移速%", "子弹速度%", "拾取范围" };
 
-static void (*g_set_sw[N_SW])(int) = { dk_set_god, dk_set_crit, dk_set_seckill, dk_set_supercrit, dk_set_autopick, dk_set_wingcd, dk_set_noad };
+static void (*g_set_sw[N_SW])(int) = { dk_set_god, dk_set_crit, dk_set_seckill, dk_set_supercrit, dk_set_autopick, dk_set_noad };
 static void (*g_set_sl[N_SL])(int) = { dk_set_dmg, dk_set_atk, dk_set_speed, dk_set_aspd, dk_set_exp,
                                        dk_set_critv, dk_set_scv, dk_set_hp, dk_set_drop, dk_set_bspd,
                                        dk_set_range, dk_set_hurtdec, dk_set_back, dk_set_life,
@@ -249,7 +248,7 @@ static void fmt_label(UILabel *lbl, const char *prefix, int n) {
         [root addSubview:panel];
 
         UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(14, 8, 150, 26)];
-        [title setText:@"战机助手 v0.14"];
+        [title setText:@"战机助手 v0.15"];
         [title setTextColor:[UIColor colorWithRed:1.0 green:0.84 blue:0.2 alpha:1.0]];
         [title setFont:[UIFont boldSystemFontOfSize:16]];
         [panel addSubview:title];
@@ -359,11 +358,8 @@ static void fmt_label(UILabel *lbl, const char *prefix, int n) {
         g_slLbl[21] = mk_lbl(panel, 42, "拾取范围 x1"); P4(g_slLbl[21]);
         g_sl[21] = mk_slider(panel, 64, 1.0f, 5.0f, 21); P4(g_sl[21]);
 
-        P4(mk_lbl(panel, 120, "僚机 CD 清零"));
+        P4(mk_lbl(panel, 120, "免广告领奖"));
         g_sw[5] = mk_switch(panel, 118, 5); P4(g_sw[5]);
-
-        P4(mk_lbl(panel, 162, "免广告领奖"));
-        g_sw[6] = mk_switch(panel, 160, 6); P4(g_sw[6]);
 
         for (int i = 0; i < g_p2n; i++) [g_p2[i] setHidden:YES];
         for (int i = 0; i < g_p3n; i++) [g_p3[i] setHidden:YES];

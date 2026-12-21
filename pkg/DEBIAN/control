@@ -1,8 +1,8 @@
 Package: com.minis.dkzj
 Name: 弹壳战机助手
-Version: 0.14
+Version: 0.15
 Architecture: iphoneos-arm64e
-Description: 弹壳战机 (com.survivor.acecn) 游戏辅助：悬浮球四页面板 22 滑块 8 开关（无敌/伤害/攻击/移速/攻速/经验/暴击/秒杀/超暴伤/血量上限/掉落/子弹速度/攻击范围/减伤/击退/子弹寿命/元素/幸运/回血/硬直/拾取范围 + 自动选技能/僚机CD/免广告），全开/还原，持久化。
+Description: 弹壳战机 (com.survivor.acecn) 游戏辅助：悬浮球四页面板 22 滑块 8 开关（无敌/伤害/攻击/移速/攻速/经验/暴击/秒杀/超暴伤/血量上限/掉落/子弹速度/攻击范围/减伤/击退/子弹寿命/元素/幸运/回血/硬直/拾取范围 + 自动选技能/免广告），全开/还原，持久化。
 Maintainer: minis
 Author: 几把毛
 Section: Tweaks
