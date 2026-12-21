@@ -37,6 +37,10 @@ extern void dk_set_stop(int v);
 extern void dk_set_spdpct(int v);
 extern void dk_set_bspdpct(int v);
 extern void dk_set_autopick(int v);
+extern void dk_set_pick(int v);
+extern void dk_set_wingcd(int v);
+extern void dk_set_refresh(int v);
+extern void dk_set_vit(int v);
 
 static void *ui_str(const char *utf8) {
     return ((void *(*)(void *, void *, void *))objc_msgSend)(
@@ -92,36 +96,38 @@ static int    g_page = 0;
 static UIView *g_p1[48]; static int g_p1n = 0;
 static UIView *g_p2[48]; static int g_p2n = 0;
 static UIView *g_p3[48]; static int g_p3n = 0;
+static UIView *g_p4[48]; static int g_p4n = 0;
 
-#define N_SW 5
-#define N_SL 21
+#define N_SW 8
+#define N_SL 22
 
 static UISwitch *g_sw[N_SW];
 static UISlider *g_sl[N_SL];
 static UILabel  *g_slLbl[N_SL];
 
-static const char *k_sw[N_SW] = { "dk_god", "dk_crit", "dk_seckill", "dk_supercrit", "dk_autopick" };
+static const char *k_sw[N_SW] = { "dk_god", "dk_crit", "dk_seckill", "dk_supercrit", "dk_autopick", "dk_wingcd", "dk_refresh", "dk_vit" };
 static const char *k_sl[N_SL] = { "dk_dmg", "dk_atk", "dk_speed", "dk_aspd", "dk_exp",
                                   "dk_critv", "dk_scv", "dk_hp", "dk_drop", "dk_bspd",
                                   "dk_range", "dk_hurtdec", "dk_back", "dk_life",
                                   "dk_elrate", "dk_elval", "dk_lucky", "dk_heal", "dk_stop",
-                                  "dk_spdpct", "dk_bspdpct" };
+                                  "dk_spdpct", "dk_bspdpct", "dk_pick" };
 static const char *t_sl[N_SL] = { "伤害倍率", "攻击倍率", "移速", "攻速", "经验倍率",
                                   "暴伤倍率", "超暴伤", "血量上限", "掉落倍率", "子弹速度",
                                   "攻击范围", "减伤", "击退", "子弹寿命",
                                   "元素暴击率", "元素暴伤", "幸运", "回血量", "受击硬直",
-                                  "移速%", "子弹速度%" };
+                                  "移速%", "子弹速度%", "拾取范围" };
 
-static void (*g_set_sw[N_SW])(int) = { dk_set_god, dk_set_crit, dk_set_seckill, dk_set_supercrit, dk_set_autopick };
+static void (*g_set_sw[N_SW])(int) = { dk_set_god, dk_set_crit, dk_set_seckill, dk_set_supercrit, dk_set_autopick, dk_set_wingcd, dk_set_refresh, dk_set_vit };
 static void (*g_set_sl[N_SL])(int) = { dk_set_dmg, dk_set_atk, dk_set_speed, dk_set_aspd, dk_set_exp,
                                        dk_set_critv, dk_set_scv, dk_set_hp, dk_set_drop, dk_set_bspd,
                                        dk_set_range, dk_set_hurtdec, dk_set_back, dk_set_life,
                                        dk_set_elrate, dk_set_elval, dk_set_lucky, dk_set_heal, dk_set_stop,
-                                       dk_set_spdpct, dk_set_bspdpct };
+                                       dk_set_spdpct, dk_set_bspdpct, dk_set_pick };
 
 static void P1(UIView *v) { if (g_p1n < 48) g_p1[g_p1n++] = v; }
 static void P2(UIView *v) { if (g_p2n < 48) g_p2[g_p2n++] = v; }
 static void P3(UIView *v) { if (g_p3n < 48) g_p3[g_p3n++] = v; }
+static void P4(UIView *v) { if (g_p4n < 48) g_p4[g_p4n++] = v; }
 
 static UILabel *mk_lbl(UIView *panel, double y, const char *txt) {
     UILabel *l = [[UILabel alloc] initWithFrame:CGRectMake(14, y, 220, 26)];
@@ -244,7 +250,7 @@ static void fmt_label(UILabel *lbl, const char *prefix, int n) {
         [root addSubview:panel];
 
         UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(14, 8, 150, 26)];
-        [title setText:@"战机助手 v0.7"];
+        [title setText:@"战机助手 v0.8"];
         [title setTextColor:[UIColor colorWithRed:1.0 green:0.84 blue:0.2 alpha:1.0]];
         [title setFont:[UIFont boldSystemFontOfSize:16]];
         [panel addSubview:title];
@@ -350,8 +356,22 @@ static void fmt_label(UILabel *lbl, const char *prefix, int n) {
         [panel addSubview:boff];
         P1(boff);
 
+        // ===== page 4 =====
+        g_slLbl[21] = mk_lbl(panel, 42, "拾取范围 x1"); P4(g_slLbl[21]);
+        g_sl[21] = mk_slider(panel, 64, 1.0f, 5.0f, 21); P4(g_sl[21]);
+
+        P4(mk_lbl(panel, 120, "僚机 CD 清零"));
+        g_sw[5] = mk_switch(panel, 118, 5); P4(g_sw[5]);
+
+        P4(mk_lbl(panel, 162, "无限刷新"));
+        g_sw[6] = mk_switch(panel, 160, 6); P4(g_sw[6]);
+
+        P4(mk_lbl(panel, 204, "无限体力"));
+        g_sw[7] = mk_switch(panel, 202, 7); P4(g_sw[7]);
+
         for (int i = 0; i < g_p2n; i++) [g_p2[i] setHidden:YES];
         for (int i = 0; i < g_p3n; i++) [g_p3[i] setHidden:YES];
+        for (int i = 0; i < g_p4n; i++) [g_p4[i] setHidden:YES];
 
         // ---- 恢复上次状态 ----
         for (int i = 0; i < N_SW; i++) {
@@ -380,12 +400,13 @@ static void fmt_label(UILabel *lbl, const char *prefix, int n) {
 }
 
 - (void)onPage:(UIButton *)b {
-    g_page = (g_page + 1) % 3;
+    g_page = (g_page + 1) % 4;
     for (int i = 0; i < g_p1n; i++) [g_p1[i] setHidden:(g_page != 0)];
     for (int i = 0; i < g_p2n; i++) [g_p2[i] setHidden:(g_page != 1)];
+    for (int i = 0; i < g_p4n; i++) [g_p4[i] setHidden:(g_page != 3)];
     for (int i = 0; i < g_p3n; i++) [g_p3[i] setHidden:(g_page != 2)];
     char tb[32];
-    snprintf(tb, sizeof tb, "下一页 %d/3", g_page + 1);
+    snprintf(tb, sizeof tb, "下一页 %d/4", g_page + 1);
     [b setTitle:ui_str(tb) forState:0];
 }
 

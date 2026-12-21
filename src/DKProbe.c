@@ -540,6 +540,20 @@ static void cmd_hkstat(Buf *o) {
 // ---------- v0.6 world hooks: BattleLogicWorld.Update / Update(Frame) / Tick ----------
 static void *g_wc = NULL;
 static void *g_hero = NULL;
+static volatile int g_pick_mult = 1;
+static volatile int g_wingcd_on = 0;
+static volatile int g_refresh_on = 0;
+static volatile int g_vit_on = 0;
+static void *g_rsr = NULL;
+static int g_o_absorb = -1, g_o_refreshcount = -1, g_o_wingcd = -1, g_o_wingcur = -1;
+static void *g_drop_klass = NULL;
+
+// memo for AbsorbRange base value (avoid compounding)
+static void *g_pm_ptr[256]; static long g_pm_base[256]; static int g_pm_n = 0;
+
+static void hook_drop_checkrange(void *self, void *rg);
+
+
 static long g_last_hp = -1;
 static int g_hpchg_log = 0;
 static void *g_getplayer_fp = NULL;
@@ -555,6 +569,13 @@ static void note_hero(void *self) {
 
 static void watch_hp(void) {
     if (!g_hero) return;
+    if (g_wingcd_on) {
+        if (g_o_wingcd >= 0) *(long *)((char *)g_hero + g_o_wingcd) = 0;
+        if (g_o_wingcur >= 0) *(long *)((char *)g_hero + g_o_wingcur) = 0;
+    }
+    if (g_refresh_on && g_rsr && g_o_refreshcount >= 0) {
+        *(int *)((char *)g_rsr + g_o_refreshcount) = 99;
+    }
     long hp = *(long *)((char *)g_hero + 0x1a8);
     if (hp != g_last_hp) {
         if (g_hpchg_log < 80) { lg("HPCHG %ld -> %ld", g_last_hp, hp); g_hpchg_log++; }
@@ -677,6 +698,7 @@ static int fld_off(Il2CppClass *k, const char *name) {
 }
 static void hook_base_open(void *self, void *data, void *rg) {
     orig_base_open(self, data, rg);
+    if (data) g_rsr = data;
     if (!g_autopick || !self || !data || g_o_show < 0 || !g_sel_base) return;
     void *lst = *(void **)((char *)data + g_o_show);
     if (!lst) return;
@@ -686,6 +708,36 @@ static void hook_base_open(void *self, void *data, void *rg) {
     int id = *(int *)((char *)arr + 0x20);
     void *fn = (*(void **)self == g_kd_klass && g_sel_danke) ? g_sel_danke : g_sel_base;
     ((void (*)(void *, int, void *))fn)(self, id, NULL);
+}
+
+static void (*orig_drop_checkrange)(void *, void *);
+static void hook_drop_checkrange(void *self, void *rg) {
+    if (g_pick_mult > 1 && self && g_o_absorb >= 0) {
+        long *f = (long *)((char *)self + g_o_absorb);
+        int found = -1;
+        for (int i = 0; i < g_pm_n; i++) if (g_pm_ptr[i] == self) { found = i; break; }
+        if (found < 0) {
+            if (g_pm_n < 256) { g_pm_ptr[g_pm_n] = self; g_pm_base[g_pm_n] = *f; g_pm_n++; }
+            *f = *f * g_pick_mult;
+        } else {
+            *f = g_pm_base[found] * g_pick_mult;
+        }
+    }
+    orig_drop_checkrange(self, rg);
+}
+
+static long (*orig_getvitality)(void *, void *);
+static long hook_getvitality(void *self, void *rg) {
+    long v = orig_getvitality(self, rg);
+    if (g_vit_on) return 999;
+    return v;
+}
+
+static int (*orig_wingfull)(void *, void *);
+static int hook_wingfull(void *self, void *rg) {
+    int v = orig_wingfull(self, rg);
+    if (g_wingcd_on && is_hero_obj(self)) return 1;
+    return v;
 }
 
 // ---------- v0.16 attribute getters + exp mult ----------
@@ -900,6 +952,26 @@ static int auto_install(void) {
             if (ms2) g_sel_danke = mi_ptr(ms2);
             g_kd_klass = dk;
         }
+        Il2CppClass *de = find_class("HotFix.BattleLogic", "DropItemEntity");
+        if (de) {
+            g_drop_klass = de;
+            if (g_o_absorb < 0) g_o_absorb = fld_off(de, "AbsorbRange");
+            const MethodInfo *mc = p_class_get_method_from_name(de, "OnUpdateCheckRange", 0);
+            if (mc) ((MSHookFn)g_msh)(mi_ptr(mc), (void *)hook_drop_checkrange, (void **)&orig_drop_checkrange);
+        }
+        Il2CppClass *eh = find_class("HotFix.BattleLogic", "EntityHero");
+        if (eh) {
+            if (g_o_wingcd < 0) g_o_wingcd = fld_off(eh, "_wingSkillCdTime");
+            if (g_o_wingcur < 0) g_o_wingcur = fld_off(eh, "_curWingSkillTime");
+            const MethodInfo *mw = p_class_get_method_from_name(eh, "get_IsWingEnergyFull", 0);
+            if (mw) ((MSHookFn)g_msh)(mi_ptr(mw), (void *)hook_wingfull, (void **)&orig_wingfull);
+        }
+        if (rsr && g_o_refreshcount < 0) g_o_refreshcount = fld_off(rsr, "RefreshCount");
+        Il2CppClass *ldm = find_class("HotFix", "LoginDataModule");
+        if (ldm) {
+            const MethodInfo *mv = p_class_get_method_from_name(ldm, "get_UserVitality", 0);
+            if (mv) ((MSHookFn)g_msh)(mi_ptr(mv), (void *)hook_getvitality, (void **)&orig_getvitality);
+        }
     }
     if (!g_ai_attr) {
         Il2CppClass *ad = find_class("HotFix.Common", "AttributeData");
@@ -985,6 +1057,10 @@ void dk_set_back(int v) { g_back_mult = v < 1 ? 1 : v; }
 void dk_set_life(int v) { g_life_mult = v < 1 ? 1 : v; }
 void dk_set_scv(int v) { g_scv_mult = v < 1 ? 1 : v; }
 void dk_set_autopick(int v) { g_autopick = v ? 1 : 0; }
+void dk_set_pick(int v) { g_pick_mult = v < 1 ? 1 : v; }
+void dk_set_wingcd(int v) { g_wingcd_on = v ? 1 : 0; }
+void dk_set_refresh(int v) { g_refresh_on = v ? 1 : 0; }
+void dk_set_vit(int v) { g_vit_on = v ? 1 : 0; }
 void dk_set_elrate(int v) { g_elrate_mult = v < 1 ? 1 : v; }
 void dk_set_elval(int v) { g_elval_mult = v < 1 ? 1 : v; }
 void dk_set_lucky(int v) { g_lucky_mult = v < 1 ? 1 : v; }

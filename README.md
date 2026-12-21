@@ -34,6 +34,11 @@ Unity 2022.3 IL2CPP · arm64 thin · metadata v31 · 目标版本 **1.7.0 (build
 
 | **自动选技能** | hook `BaseSkillSelectViewModule.OnOpen(data)` → 读 `RandomSkillResult.<ShowSkills>k__BackingField` (List<int>) 第一个 id → 调 `OnSelectSkill(id, null)`（按实例类选 kb/kd 的指针）；第 3 页开关 `自动选技能`（默认开） |
 
+| 拾取范围 1–5 | hook `DropItemEntity.OnUpdateCheckRange` → `AbsorbRange` 字段 ×N（memo 防叠乘）|
+| 僚机 CD 清零 | 每帧 `EntityHero._wingSkillCdTime`/`_curWingSkillTime`=0 + `get_IsWingEnergyFull`→true |
+| 无限刷新 | `RandomSkillResult.RefreshCount` 每帧写 99（OnOpen 时记下 data 指针）|
+| 无限体力 | hook `LoginDataModule.get_UserVitality` → 999 |
+
 - **状态持久化**：18 个开关/滑块存 `NSUserDefaults`（key `dk_god`/`dk_dmg`/…），面板打开时恢复并立即 `dk_set_*` 生效。
 
 - UI：RK 手写 UIKit（`src/mini_uikit.h`）：球 ✈️ (12,160,60×60) 可拖 → 面板 250×470；每 0.8s rehost 到当前 keyWindow。
@@ -74,6 +79,7 @@ cd .. && sh tools/build_deb.sh        # → dist/com.minis.dkzj_0.3_iphoneos-arm
 
 ## 版本
 
+- **v0.8** — 第 4 页：拾取范围 / 僚机 CD 清零 / 无限刷新 / 无限体力（四页循环，22 滑块 + 8 开关）。
 - **v0.7** — 自动选技能（升级「战斗补给」自动拿第一个候选）；第 3 页 + 自动选技能开关。
 - **v0.6** — +7 getter（元素暴击率/元素暴伤/幸运/回血量/受击硬直/移速%/子弹速度%）、三页面板（21 滑块 + 5 开关）、全开/还原按钮。
 - **v0.5** — 第 2 页扩到 10 项（+超暴伤/减伤/击退/子弹寿命）+ NSUserDefaults 状态持久化（修 `setInteger:forKey:` 参数顺序 bug）。
