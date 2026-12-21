@@ -1,0 +1,64 @@
+# dkzj-tweak — 弹壳战机 (com.survivor.acecn) iOS 辅助
+
+Unity 2022.3 IL2CPP · arm64 thin · metadata v31 · 目标版本 **1.7.0 (build 2)** · roothide(TweakInject)
+
+悬浮球 + 面板「战机助手 v0.3」，8 项实时开关。
+
+## 功能（v0.3）
+
+| 控制 | 实现（il2cpp hook） |
+|---|---|
+| 无敌锁血 | `EntityHero.set_CurrentHp`：新值 < 当前 HP → 钳回当前值 |
+| 伤害倍率 1–50 | `EntityCharacter.set_CurrentHp`（非 hero）：`v = cur − (cur−v)×N` |
+| 攻击倍率 1–20 | `AttributeData.GetAttack` 返回值 ×N |
+| 移速 1–5 | `AttributeData.GetMoveSpeed` ×N |
+| 攻速 1–5 | `AttributeData.GetAttackSpeed` ×N |
+| 经验倍率 1–10 | `HeroComponentExp.AddExp(FP)` 参数 ×N |
+| 暴击 100% | `AttributeData.GetCritRate` → 1.0 (FP=65536) |
+| 秒杀 100% | `AttributeData.GetSecKillRate` → 1.0 |
+
+- UI：RK 手写 UIKit（`src/mini_uikit.h`）：球 ✈️ (12,160,60×60) 可拖 → 面板 250×470；每 0.8s rehost 到当前 keyWindow。
+- **去探针**：不写任何日志/命令文件；DKUI 直接调同 dylib 的 `dk_set_god/dmg/atk/speed/aspd/exp/crit/seckill`。
+
+## 目录
+
+| 路径 | 说明 |
+|---|---|
+| `src/DKProbe.c` | 探针本体：il2cpp API 桥、hook、setter |
+| `src/DKUI.m` + `src/mini_uikit.h` | 悬浮球 + 面板 |
+| `src/build.sh` | `sh build.sh` → `DKProbe.dylib`（clang + lld，arm64-apple-ios15.0） |
+| `src/DKProbe.plist` | Filter `com.survivor.acecn` |
+| `pkg/` | deb 根（DEBIAN/control + usr/lib/TweakInject/DKProbe.{dylib,plist}） |
+| `tools/build_deb.sh` | `sh tools/build_deb.sh` → `dist/com.minis.dkzj_<ver>_iphoneos-arm64e.deb` |
+| `tools/mdparse.py` | global-metadata.dat v31 解析（31477 类） |
+| `dist/` | 已打好的 deb |
+
+## 构建
+
+```sh
+cd src && sh build.sh                 # → DKProbe.dylib（需 clang/lld/llvm-strip）
+cd .. && sh tools/build_deb.sh        # → dist/com.minis.dkzj_0.3_iphoneos-arm64e.deb
+```
+
+部署：deb 或直接把 `DKProbe.dylib` + `DKProbe.plist` 放 `/usr/lib/TweakInject/`（chmod 755 / 644）。
+
+## 关键事实（踩坑记录）
+
+- **HotFix.dll / HotFixBattle.dll 不在运行时 domain assemblies（152/154）** → 必须 `il2cpp_domain_assembly_open(domain, "HotFix.dll" / "HotFixBattle.dll")` 才能查到 `HotFix.BattleLogic.*`。
+- **full generic sharing**：很多 `methodPointer` 是跨类共享 thunk，rgctx 在参数后寄存器（0 参 x1、1 参 x2、3 参 x4…）。hook 要 `il2cpp_class_is_assignable_from` 过滤 + 透传 rgctx。
+- `il2cpp_class_from_name` 启动 ~3s 调会卡死线程 → `sleep(18)` 后再 auto install；**hook 里禁止调 il2cpp 元数据 API**（会死锁）。
+- `GetPlayer(wc,0)` 直接调会挂死 → hero 指针改从 hook 的 `self` 拿（`note_hero`）。
+- `get_IsInvincible` 强返 1 会锁住飞机移动 → 已弃用。
+- 游戏进后台即挂起/被杀；交互必须与 `launch_app` 同一条命令内完成。
+- 关键偏移：`EntityCharacter._currentHp @ +0x1a8`（long）；`TakeDamageData.<HurtValue> @ +0x30`（负数=伤害）；`BattleLogicWorld._worldContext @ +0x10`；`CharacterComponentMovement._moveSpeed @ +0x78`（FP）。
+- ⚠ 属性 getter（GetAttack/GetMoveSpeed/…）未按敌我过滤（AttributeData 是公共属性表）。
+
+## 版本
+
+- **v0.3** — 去探针版（删日志/命令文件通道；UI 直调 setter；标题「战机助手 v0.3」）。
+- **v0.2** — + 攻击倍率 / 移速 / 攻速 / 经验 / 暴击 / 秒杀；面板 8 项。
+- **v0.1** — 无敌 + 伤害倍率 + 悬浮面板（含探针命令通道）。
+
+## 未做
+
+- 自动选技能；属性 getter 的敌我过滤；GitHub Actions 自动打包。

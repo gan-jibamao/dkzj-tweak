@@ -1,0 +1,7 @@
+*.o
+*.dylib.tmp
+.DS_Store
+*.log
+shots/
+shot*.jpg
+shot*.json
