@@ -79,6 +79,7 @@ cd .. && sh tools/build_deb.sh        # → dist/com.minis.dkzj_0.3_iphoneos-arm
 
 ## 版本
 
+- **v0.18** — 「子弹全屏」重做：hook `EntityCharacter.OnUpdate` 每帧记录活怪（g_mons/g_frame）；`hook_UpdateHp` 里怪物挨打时同一份 `TakeDamageData` 对全屏其他活怪各打一遍（伤害倍率+秒杀率照常叠加）→ 一枪清屏。v0.17 的 SetScaleAndReShape 路作废（游戏传的 realScale 恒 0）。
 - **v0.17** — 新增「子弹全屏」开关（`dk_bscreen`）：hook `EntityBullet.SetScaleAndReShape(realScale)`，开关开时 `realScale *= 30` → 子弹判定/模型巨化 → 全屏覆盖。第4页：拾取范围 / 免广告领奖 / 锁等级 Lv.1 / 子弹全屏。
 - **v0.16** — 新增「锁等级 Lv.1」开关（`dk_locklv`）：hook `HeroComponentExp.AddExp` 直接吞掉经验 → 永不升级 → 不弹选技能弹窗，靠伤害倍率一路打。第4页：拾取范围滑块 + 免广告领奖 + 锁等级 Lv.1。
 - **v0.15** — 撤「僚机 CD 清零」（每帧写 hero 字段同类风险）。第4页 = 拾取范围滑块 + 免广告领奖开关。

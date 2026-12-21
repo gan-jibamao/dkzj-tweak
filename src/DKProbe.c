@@ -415,6 +415,22 @@ static int is_hero_obj(void *self) {
     if (p_class_is_assignable_from) return p_class_is_assignable_from(g_hero_klass, (Il2CppClass *)ok);
     return 0;
 }
+static volatile int g_bscreen = 0;
+static volatile unsigned int g_frame = 0;
+static void *g_mons[512];
+static unsigned int g_mon_frame[512];
+static int g_mon_n = 0;
+static void record_monster(void *self) {
+    for (int i = 0; i < g_mon_n; i++) {
+        if (g_mons[i] == self) { g_mon_frame[i] = g_frame; return; }
+    }
+    if (g_mon_n < 512) { g_mons[g_mon_n] = self; g_mon_frame[g_mon_n] = g_frame; g_mon_n++; }
+}
+static void (*orig_ec_update)(void *, float, void *);
+static void hook_ec_update(void *self, float dt, void *rg) {
+    if (self) record_monster(self);
+    orig_ec_update(self, dt, rg);
+}
 static void (*orig_UpdateHp)(void *, void *, void *);
 static volatile unsigned long c_UpdateHp = 0; static volatile int l_UpdateHp = 0;
 static void hook_UpdateHp(void *self, void *data, void *rg) {
@@ -436,6 +452,17 @@ static void hook_UpdateHp(void *self, void *data, void *rg) {
             lg("DMG tdd self=%p k=%s.%s hv=%ld", self, kns(k), kname(k), *hv);
         }
         if (g_dmg_mult > 1 && *hv > 0) *hv = *hv * g_dmg_mult;
+        orig_UpdateHp(self, data, rg);
+        if (g_bscreen) {
+            for (int i = 0; i < g_mon_n; i++) {
+                void *m = g_mons[i];
+                if (!m || m == self || g_mon_frame[i] != g_frame) continue;
+                if (is_hero_obj(m)) continue;
+                if (*(long *)((char *)m + 0x1a8) <= 0) continue;
+                orig_UpdateHp(m, data, rg);
+            }
+        }
+        return;
     }
     orig_UpdateHp(self, data, rg);
 }
@@ -586,6 +613,7 @@ static void (*orig_blwU0)(void *, void *);
 static unsigned long c_blwU0 = 0; static int l_blwU0 = 0;
 static void hook_blwU0(void *self, void *rg) {
     c_blwU0++;
+    g_frame++;
     if (self && !g_wc && *(void **)self == g_blw_klass) {
         g_wc = *(void **)((char *)self + 0x10);
         if (g_wc) lg("BLW self=%p wc=%p", self, g_wc);
@@ -745,12 +773,6 @@ static int hook_checkvideo(void *self, void *onClose, void *onShow, void *onPlay
     return 1;
 }
 
-static volatile int g_bscreen = 0;
-static void (*orig_setscale)(void *, float, void *);
-static void hook_setscale(void *self, float sc, void *rg) {
-    if (g_bscreen) sc *= 30.0f;               /* 子弹全屏：判定/模型 x30 */
-    orig_setscale(self, sc, rg);
-}
 static void (*orig_drop_checkrange)(void *, void *);
 static void hook_drop_checkrange(void *self, void *rg) {
     if (g_pick_mult > 1 && self && g_o_absorb >= 0) {
@@ -965,6 +987,8 @@ static int auto_install(void) {
         Il2CppClass *eh = find_class("HotFix.BattleLogic", "EntityHero");
         if (ec && eh) {
             const MethodInfo *m;
+            m = p_class_get_method_from_name(ec, "OnUpdate", 1);
+            if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_ec_update, (void **)&orig_ec_update);
             m = p_class_get_method_from_name(ec, "UpdateHp", 1);
             if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_UpdateHp, (void **)&orig_UpdateHp);
             m = p_class_get_method_from_name(ec, "set_CurrentHp", 1);
@@ -992,11 +1016,6 @@ static int auto_install(void) {
             const MethodInfo *ms2 = p_class_get_method_from_name(dk, "OnSelectSkill", 2);
             if (ms2) g_sel_danke = mi_ptr(ms2);
             g_kd_klass = dk;
-        }
-        Il2CppClass *eb = find_class("HotFix.BattleLogic", "EntityBullet");
-        if (eb) {
-            const MethodInfo *mc = p_class_get_method_from_name(eb, "SetScaleAndReShape", 1);
-            if (mc) ((MSHookFn)g_msh)(mi_ptr(mc), (void *)hook_setscale, (void **)&orig_setscale);
         }
         Il2CppClass *de = find_class("HotFix.BattleLogic", "DropItemEntity");
         if (de) {

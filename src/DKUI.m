@@ -250,7 +250,7 @@ static void fmt_label(UILabel *lbl, const char *prefix, int n) {
         [root addSubview:panel];
 
         UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(14, 8, 150, 26)];
-        [title setText:@"战机助手 v0.17"];
+        [title setText:@"战机助手 v0.18"];
         [title setTextColor:[UIColor colorWithRed:1.0 green:0.84 blue:0.2 alpha:1.0]];
         [title setFont:[UIFont boldSystemFontOfSize:16]];
         [panel addSubview:title];
