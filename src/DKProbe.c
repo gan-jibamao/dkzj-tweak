@@ -719,6 +719,37 @@ static void hook_base_open(void *self, void *data, void *rg) {
     ((void (*)(void *, int, void *))fn)(self, id, NULL);
 }
 
+static void call_action(void *d) {
+    if (!d) return;
+    void *mp = *(void **)((char *)d + 0x10);
+    void *tg = *(void **)((char *)d + 0x20);
+    if (mp) ((void (*)(void *))mp)(tg);
+}
+typedef void (*SRA_FN)(void *, void *, void *, void *, void *, void *, void *, void *, void *, void *);
+static SRA_FN orig_showreward = NULL;
+static void hook_showreward(void *self, void *p0, void *p1, void *p2, void *p3, void *p4, void *p5, void *p6, void *p7, void *p8) {
+    if (!g_noad) { orig_showreward(self, p0, p1, p2, p3, p4, p5, p6, p7, p8); return; }
+    call_action(p1);   // onShowSuccess
+    call_action(p4);   // onRewarded
+    call_action(p3);   // onClose
+}
+
+static long (*orig_leftadcount)(void *, long, void *);
+static long hook_leftadcount(void *self, long adId, void *rg) {
+    long v = orig_leftadcount(self, adId, rg);
+    if (g_noad) return 999;
+    return v;
+}
+
+typedef void (*ADMGR_FN)(void *, void *, void *, void *);
+static ADMGR_FN orig_admgr_ck = NULL;
+static void hook_admgr_ck(void *self, void *source, void *onClose, void *rg) {
+    if (!g_noad || !onClose) { orig_admgr_ck(self, source, onClose, rg); return; }
+    void *mp = *(void **)((char *)onClose + 0x10);
+    void *tg = *(void **)((char *)onClose + 0x20);
+    if (mp) ((void (*)(void *, int))mp)(tg, 1);
+}
+
 typedef int (*CKP_FN)(void *, void *, void *, void *, void *);
 static CKP_FN orig_checkvideo = NULL;
 static int hook_checkvideo(void *self, void *onClose, void *onShow, void *onPlayFail, void *getSource) {
@@ -998,6 +1029,23 @@ static int auto_install(void) {
             if (gam2) {
                 const MethodInfo *m = p_class_get_method_from_name(gam2, "CheckAndPlayVideo", 4);
                 if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_checkvideo, (void **)&orig_checkvideo);
+            }
+            Il2CppClass *ac2 = find_class("GorillaAd.Runtime", "AdController");
+            if (ac2) {
+                const MethodInfo *m9 = p_class_get_method_from_name(ac2, "ShowRewardAd", 9);
+                if (m9) ((MSHookFn)g_msh)(mi_ptr(m9), (void *)hook_showreward, (void **)&orig_showreward);
+            }
+            Il2CppClass *add_ = find_class("HotFix", "AdData");
+            if (add_) {
+                const MethodInfo *ml = p_class_get_method_from_name(add_, "GetLeftAdCount", 1);
+                if (ml) ((MSHookFn)g_msh)(mi_ptr(ml), (void *)hook_leftadcount, (void **)&orig_leftadcount);
+            }
+            Il2CppClass *adm = find_class("HotFix", "ADModuleMgr");
+            if (adm) {
+                const MethodInfo *m2 = p_class_get_method_from_name(adm, "CheckAndPlayVideo", 2);
+                if (m2) {
+                    ((MSHookFn)g_msh)(mi_ptr(m2), (void *)hook_admgr_ck, (void **)&orig_admgr_ck);
+                }
             }
         }
 

@@ -37,7 +37,7 @@ Unity 2022.3 IL2CPP · arm64 thin · metadata v31 · 目标版本 **1.7.0 (build
 | 拾取范围 1–5 | hook `DropItemEntity.OnUpdateCheckRange` → `AbsorbRange` 字段 ×N（memo 防叠乘）|
 | 僚机 CD 清零 | 每帧 `EntityHero._wingSkillCdTime`/`_curWingSkillTime`=0 + `get_IsWingEnergyFull`→true |
 | 无限刷新 | `RandomSkillResult.RefreshCount` 每帧写 99（OnOpen 时记下 data 指针）|
-| 无限体力 | hook `LoginDataModule.get_UserVitality` → 999 |
+| 免广告领奖 | hook `HotFix.ADModuleMgr.CheckAndPlayVideo(source, onClose)` → 不播广告，直接调 `onClose(true)`；`HotFix.AdData.GetLeftAdCount` → 999（不限次数）|
 
 - **状态持久化**：18 个开关/滑块存 `NSUserDefaults`（key `dk_god`/`dk_dmg`/…），面板打开时恢复并立即 `dk_set_*` 生效。
 
@@ -79,6 +79,10 @@ cd .. && sh tools/build_deb.sh        # → dist/com.minis.dkzj_0.3_iphoneos-arm
 
 ## 版本
 
+- **v0.12** — 免广告领奖 + 无限领：hook `HotFix.ADModuleMgr.CheckAndPlayVideo(source, onClose:Action<bool>)` → 开关开时不播广告直接调 `onClose(true)`；`HotFix.AdData.GetLeftAdCount(int)` → 返 999（每天看广告次数不限，客户端侧）。
+- **v0.11** — 第 4 页 + 「免广告领奖」开关（`dk_noad`）。
+- **v0.10** — 撤无限体力（服务器 `VitalityIsNotEnough` 校验，客户端改无效）。
+- **v0.9** — 无限体力修（get_UserVitality 返回 Proto.Common.UserVitality 对象，改 value_/maxValue_）。
 - **v0.8** — 第 4 页：拾取范围 / 僚机 CD 清零 / 无限刷新 / 无限体力（四页循环，22 滑块 + 8 开关）。
 - **v0.7** — 自动选技能（升级「战斗补给」自动拿第一个候选）；第 3 页 + 自动选技能开关。
 - **v0.6** — +7 getter（元素暴击率/元素暴伤/幸运/回血量/受击硬直/移速%/子弹速度%）、三页面板（21 滑块 + 5 开关）、全开/还原按钮。
