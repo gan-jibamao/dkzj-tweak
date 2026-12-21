@@ -672,8 +672,37 @@ static volatile int g_hp_mult = 1;
 static volatile int g_drop_mult = 1;
 static volatile int g_bspd_mult = 1;
 static volatile int g_range_mult = 1;
+static volatile int g_hurtdec_mult = 1;
+static volatile int g_back_mult = 1;
+static volatile int g_life_mult = 1;
+static volatile int g_scv_mult = 1;
 
 
+
+static FPV (*orig_getHurtDecrease)(void *, void *);
+static FPV hook_getHurtDecrease(void *self, void *rg) {
+    FPV v = orig_getHurtDecrease(self, rg);
+    if (g_hurtdec_mult > 1) v *= g_hurtdec_mult;
+    return v;
+}
+static FPV (*orig_getHitBackPower)(void *, FPV, void *);
+static FPV hook_getHitBackPower(void *self, FPV arg, void *rg) {
+    FPV v = orig_getHitBackPower(self, arg, rg);
+    if (g_back_mult > 1) v *= g_back_mult;
+    return v;
+}
+static FPV (*orig_getBulletLifeRange)(void *, void *);
+static FPV hook_getBulletLifeRange(void *self, void *rg) {
+    FPV v = orig_getBulletLifeRange(self, rg);
+    if (g_life_mult > 1) v *= g_life_mult;
+    return v;
+}
+static FPV (*orig_getSuperCritValue)(void *, void *);
+static FPV hook_getSuperCritValue(void *self, void *rg) {
+    FPV v = orig_getSuperCritValue(self, rg);
+    if (g_scv_mult > 1) v *= g_scv_mult;
+    return v;
+}
 static FPV (*orig_getCritValue)(void *, void *);
 static FPV hook_getCritValue(void *self, void *rg) {
     FPV v = orig_getCritValue(self, rg);
@@ -813,6 +842,14 @@ static int auto_install(void) {
         Il2CppClass *he = find_class("HotFix.BattleLogic", "HeroComponentExp");
         if (ad && he) {
             const MethodInfo *m;
+            m = p_class_get_method_from_name(ad, "GetHurtDecrease", 0);
+            if (m) { ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getHurtDecrease, (void **)&orig_getHurtDecrease); }
+            m = p_class_get_method_from_name(ad, "GetHitBackPower", 1);
+            if (m) { ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getHitBackPower, (void **)&orig_getHitBackPower); }
+            m = p_class_get_method_from_name(ad, "GetBulletLifeRange", 0);
+            if (m) { ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getBulletLifeRange, (void **)&orig_getBulletLifeRange); }
+            m = p_class_get_method_from_name(ad, "GetSuperCritValue", 0);
+            if (m) { ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getSuperCritValue, (void **)&orig_getSuperCritValue); }
             m = p_class_get_method_from_name(ad, "GetCritValue", 0);
             if (m) { ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getCritValue, (void **)&orig_getCritValue); }
             m = p_class_get_method_from_name(ad, "GetSuperCritRate", 0);
@@ -865,6 +902,10 @@ void dk_set_hp(int v) { g_hp_mult = v < 1 ? 1 : v; }
 void dk_set_drop(int v) { g_drop_mult = v < 1 ? 1 : v; }
 void dk_set_bspd(int v) { g_bspd_mult = v < 1 ? 1 : v; }
 void dk_set_range(int v) { g_range_mult = v < 1 ? 1 : v; }
+void dk_set_hurtdec(int v) { g_hurtdec_mult = v < 1 ? 1 : v; }
+void dk_set_back(int v) { g_back_mult = v < 1 ? 1 : v; }
+void dk_set_life(int v) { g_life_mult = v < 1 ? 1 : v; }
+void dk_set_scv(int v) { g_scv_mult = v < 1 ? 1 : v; }
 
 static void run_cmd(char *line, Buf *o) {
     char *nl = strchr(line, '\n'); if (nl) *nl = 0;

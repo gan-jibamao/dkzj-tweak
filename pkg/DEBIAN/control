@@ -1,6 +1,6 @@
 Package: com.minis.dkzj
 Name: 弹壳战机助手
-Version: 0.4
+Version: 0.5
 Architecture: iphoneos-arm64e
 Description: 弹壳战机 (com.survivor.acecn) 游戏辅助：悬浮球两页面板 — 无敌锁血 / 伤害倍率 / 攻击倍率 / 移速 / 攻速 / 经验倍率 / 暴击 / 秒杀 / 超级暴击 / 暴伤倍率 / 血量上限 / 掉落倍率 / 子弹速度 / 攻击范围。
 Maintainer: minis

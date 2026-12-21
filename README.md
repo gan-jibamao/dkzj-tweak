@@ -27,6 +27,12 @@ Unity 2022.3 IL2CPP · arm64 thin · metadata v31 · 目标版本 **1.7.0 (build
 | 掉落倍率 1–5 | `AttributeData.GetSupperDrop` ×N |
 | 子弹速度 1–5 | `AttributeData.GetOnlyBulletSpeed` ×N |
 | 攻击范围 1–5 | `AttributeData.GetAttackDistance` ×N |
+| 超暴伤 1–10 | `AttributeData.GetSuperCritValue` ×N |
+| 减伤 1–10 | `AttributeData.GetHurtDecrease` ×N |
+| 击退 1–5 | `AttributeData.GetHitBackPower` ×N |
+| 子弹寿命 1–5 | `AttributeData.GetBulletLifeRange` ×N |
+
+- **状态持久化**：18 个开关/滑块存 `NSUserDefaults`（key `dk_god`/`dk_dmg`/…），面板打开时恢复并立即 `dk_set_*` 生效。
 
 - UI：RK 手写 UIKit（`src/mini_uikit.h`）：球 ✈️ (12,160,60×60) 可拖 → 面板 250×470；每 0.8s rehost 到当前 keyWindow。
 - **去探针**：不写任何日志/命令文件；DKUI 直接调同 dylib 的 `dk_set_god/dmg/atk/speed/aspd/exp/crit/seckill`。
@@ -66,6 +72,7 @@ cd .. && sh tools/build_deb.sh        # → dist/com.minis.dkzj_0.3_iphoneos-arm
 
 ## 版本
 
+- **v0.5** — 第 2 页扩到 10 项（+超暴伤/减伤/击退/子弹寿命）+ NSUserDefaults 状态持久化（修 `setInteger:forKey:` 参数顺序 bug）。
 - **v0.4** — 两页面板：第 2 页 + 超级暴击 / 暴伤倍率 / 血量上限 / 掉落倍率 / 子弹速度 / 攻击范围。
 - **v0.3** — 去探针版（删日志/命令文件通道；UI 直调 setter；标题「战机助手 v0.3」）。
 - **v0.2** — + 攻击倍率 / 移速 / 攻速 / 经验 / 暴击 / 秒杀；面板 8 项。
