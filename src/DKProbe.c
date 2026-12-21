@@ -658,6 +658,36 @@ static void cmd_gp(Buf *o, const char *idx_s) {
 
 
 
+
+// ---------- v0.7 自动选技能 ----------
+static volatile int g_autopick = 1;
+static int g_o_show = -1;
+static void *g_sel_base = NULL, *g_sel_danke = NULL, *g_kb_klass = NULL, *g_kd_klass = NULL;
+typedef void (*OnOpenF)(void *, void *, void *);
+static OnOpenF orig_base_open = NULL;
+static int g_open_hooked = 0;
+
+static int fld_off(Il2CppClass *k, const char *name) {
+    void *it = NULL; FieldInfo *f;
+    while ((f = p_class_get_fields(k, &it))) {
+        const char *n = p_field_get_name(f);
+        if (n && !strcmp(n, name)) return (int)p_field_get_offset(f);
+    }
+    return -1;
+}
+static void hook_base_open(void *self, void *data, void *rg) {
+    orig_base_open(self, data, rg);
+    if (!g_autopick || !self || !data || g_o_show < 0 || !g_sel_base) return;
+    void *lst = *(void **)((char *)data + g_o_show);
+    if (!lst) return;
+    void *arr = *(void **)((char *)lst + 0x10);
+    int sz = *(int *)((char *)lst + 0x18);
+    if (!arr || sz <= 0) return;
+    int id = *(int *)((char *)arr + 0x20);
+    void *fn = (*(void **)self == g_kd_klass && g_sel_danke) ? g_sel_danke : g_sel_base;
+    ((void (*)(void *, int, void *))fn)(self, id, NULL);
+}
+
 // ---------- v0.16 attribute getters + exp mult ----------
 typedef long FPV;
 static volatile int g_speed_mult = 1;
@@ -676,9 +706,25 @@ static volatile int g_hurtdec_mult = 1;
 static volatile int g_back_mult = 1;
 static volatile int g_life_mult = 1;
 static volatile int g_scv_mult = 1;
+static volatile int g_elrate_mult = 1, g_elval_mult = 1, g_lucky_mult = 1, g_heal_mult = 1, g_stop_mult = 1, g_spdpct_mult = 1, g_bspdpct_mult = 1;
 
 
 
+
+static FPV (*orig_getElementCriRate)(void *, void *);
+static FPV hook_getElementCriRate(void *self, void *rg) { FPV v = orig_getElementCriRate(self, rg); if (g_elrate_mult > 1) v *= g_elrate_mult; return v; }
+static FPV (*orig_getElementCriValue)(void *, void *);
+static FPV hook_getElementCriValue(void *self, void *rg) { FPV v = orig_getElementCriValue(self, rg); if (g_elval_mult > 1) v *= g_elval_mult; return v; }
+static FPV (*orig_getLucky)(void *, void *);
+static FPV hook_getLucky(void *self, void *rg) { FPV v = orig_getLucky(self, rg); if (g_lucky_mult > 1) v *= g_lucky_mult; return v; }
+static FPV (*orig_getHealHp)(void *, FPV, void *);
+static FPV hook_getHealHp(void *self, FPV arg, void *rg) { FPV v = orig_getHealHp(self, arg, rg); if (g_heal_mult > 1) v *= g_heal_mult; return v; }
+static FPV (*orig_getStopTime)(void *, void *);
+static FPV hook_getStopTime(void *self, void *rg) { FPV v = orig_getStopTime(self, rg); if (g_stop_mult > 1) v *= g_stop_mult; return v; }
+static FPV (*orig_getMoveSpeedPercent)(void *, void *);
+static FPV hook_getMoveSpeedPercent(void *self, void *rg) { FPV v = orig_getMoveSpeedPercent(self, rg); if (g_spdpct_mult > 1) v *= g_spdpct_mult; return v; }
+static FPV (*orig_getOnlyBulletSpeedPercent)(void *, void *);
+static FPV hook_getOnlyBulletSpeedPercent(void *self, void *rg) { FPV v = orig_getOnlyBulletSpeedPercent(self, rg); if (g_bspdpct_mult > 1) v *= g_bspdpct_mult; return v; }
 static FPV (*orig_getHurtDecrease)(void *, void *);
 static FPV hook_getHurtDecrease(void *self, void *rg) {
     FPV v = orig_getHurtDecrease(self, rg);
@@ -837,11 +883,43 @@ static int auto_install(void) {
             g_ai_hk = 1;
         }
     }
+    if (!g_open_hooked) {
+        Il2CppClass *kb = find_class("HotFix", "BaseSkillSelectViewModule");
+        Il2CppClass *rsr = find_class("HotFix.BattleLogic", "RandomSkillResult");
+        Il2CppClass *dk = find_class("HotFix", "DankeSkillSelectViewModule");
+        if (rsr && g_o_show < 0) g_o_show = fld_off(rsr, "<ShowSkills>k__BackingField");
+        if (kb) {
+            const MethodInfo *m = p_class_get_method_from_name(kb, "OnOpen", 1);
+            const MethodInfo *ms = p_class_get_method_from_name(kb, "OnSelectSkill", 2);
+            if (m) { ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_base_open, (void **)&orig_base_open); g_open_hooked = 1; }
+            if (ms) g_sel_base = mi_ptr(ms);
+            g_kb_klass = kb;
+        }
+        if (dk) {
+            const MethodInfo *ms2 = p_class_get_method_from_name(dk, "OnSelectSkill", 2);
+            if (ms2) g_sel_danke = mi_ptr(ms2);
+            g_kd_klass = dk;
+        }
+    }
     if (!g_ai_attr) {
         Il2CppClass *ad = find_class("HotFix.Common", "AttributeData");
         Il2CppClass *he = find_class("HotFix.BattleLogic", "HeroComponentExp");
         if (ad && he) {
             const MethodInfo *m;
+            m = p_class_get_method_from_name(ad, "GetElementCriRate", 0);
+            if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getElementCriRate, (void **)&orig_getElementCriRate);
+            m = p_class_get_method_from_name(ad, "GetElementCriValue", 0);
+            if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getElementCriValue, (void **)&orig_getElementCriValue);
+            m = p_class_get_method_from_name(ad, "GetLucky", 0);
+            if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getLucky, (void **)&orig_getLucky);
+            m = p_class_get_method_from_name(ad, "GetHealHp", 1);
+            if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getHealHp, (void **)&orig_getHealHp);
+            m = p_class_get_method_from_name(ad, "GetStopTime", 0);
+            if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getStopTime, (void **)&orig_getStopTime);
+            m = p_class_get_method_from_name(ad, "GetMoveSpeedPercent", 0);
+            if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getMoveSpeedPercent, (void **)&orig_getMoveSpeedPercent);
+            m = p_class_get_method_from_name(ad, "GetOnlyBulletSpeedPercent", 0);
+            if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getOnlyBulletSpeedPercent, (void **)&orig_getOnlyBulletSpeedPercent);
             m = p_class_get_method_from_name(ad, "GetHurtDecrease", 0);
             if (m) { ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getHurtDecrease, (void **)&orig_getHurtDecrease); }
             m = p_class_get_method_from_name(ad, "GetHitBackPower", 1);
@@ -906,6 +984,14 @@ void dk_set_hurtdec(int v) { g_hurtdec_mult = v < 1 ? 1 : v; }
 void dk_set_back(int v) { g_back_mult = v < 1 ? 1 : v; }
 void dk_set_life(int v) { g_life_mult = v < 1 ? 1 : v; }
 void dk_set_scv(int v) { g_scv_mult = v < 1 ? 1 : v; }
+void dk_set_autopick(int v) { g_autopick = v ? 1 : 0; }
+void dk_set_elrate(int v) { g_elrate_mult = v < 1 ? 1 : v; }
+void dk_set_elval(int v) { g_elval_mult = v < 1 ? 1 : v; }
+void dk_set_lucky(int v) { g_lucky_mult = v < 1 ? 1 : v; }
+void dk_set_heal(int v) { g_heal_mult = v < 1 ? 1 : v; }
+void dk_set_stop(int v) { g_stop_mult = v < 1 ? 1 : v; }
+void dk_set_spdpct(int v) { g_spdpct_mult = v < 1 ? 1 : v; }
+void dk_set_bspdpct(int v) { g_bspdpct_mult = v < 1 ? 1 : v; }
 
 static void run_cmd(char *line, Buf *o) {
     char *nl = strchr(line, '\n'); if (nl) *nl = 0;

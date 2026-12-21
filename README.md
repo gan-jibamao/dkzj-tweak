@@ -32,6 +32,8 @@ Unity 2022.3 IL2CPP · arm64 thin · metadata v31 · 目标版本 **1.7.0 (build
 | 击退 1–5 | `AttributeData.GetHitBackPower` ×N |
 | 子弹寿命 1–5 | `AttributeData.GetBulletLifeRange` ×N |
 
+| **自动选技能** | hook `BaseSkillSelectViewModule.OnOpen(data)` → 读 `RandomSkillResult.<ShowSkills>k__BackingField` (List<int>) 第一个 id → 调 `OnSelectSkill(id, null)`（按实例类选 kb/kd 的指针）；第 3 页开关 `自动选技能`（默认开） |
+
 - **状态持久化**：18 个开关/滑块存 `NSUserDefaults`（key `dk_god`/`dk_dmg`/…），面板打开时恢复并立即 `dk_set_*` 生效。
 
 - UI：RK 手写 UIKit（`src/mini_uikit.h`）：球 ✈️ (12,160,60×60) 可拖 → 面板 250×470；每 0.8s rehost 到当前 keyWindow。
@@ -72,6 +74,8 @@ cd .. && sh tools/build_deb.sh        # → dist/com.minis.dkzj_0.3_iphoneos-arm
 
 ## 版本
 
+- **v0.7** — 自动选技能（升级「战斗补给」自动拿第一个候选）；第 3 页 + 自动选技能开关。
+- **v0.6** — +7 getter（元素暴击率/元素暴伤/幸运/回血量/受击硬直/移速%/子弹速度%）、三页面板（21 滑块 + 5 开关）、全开/还原按钮。
 - **v0.5** — 第 2 页扩到 10 项（+超暴伤/减伤/击退/子弹寿命）+ NSUserDefaults 状态持久化（修 `setInteger:forKey:` 参数顺序 bug）。
 - **v0.4** — 两页面板：第 2 页 + 超级暴击 / 暴伤倍率 / 血量上限 / 掉落倍率 / 子弹速度 / 攻击范围。
 - **v0.3** — 去探针版（删日志/命令文件通道；UI 直调 setter；标题「战机助手 v0.3」）。

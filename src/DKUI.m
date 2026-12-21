@@ -29,6 +29,14 @@ extern void dk_set_hurtdec(int v);
 extern void dk_set_back(int v);
 extern void dk_set_life(int v);
 extern void dk_set_scv(int v);
+extern void dk_set_elrate(int v);
+extern void dk_set_elval(int v);
+extern void dk_set_lucky(int v);
+extern void dk_set_heal(int v);
+extern void dk_set_stop(int v);
+extern void dk_set_spdpct(int v);
+extern void dk_set_bspdpct(int v);
+extern void dk_set_autopick(int v);
 
 static void *ui_str(const char *utf8) {
     return ((void *(*)(void *, void *, void *))objc_msgSend)(
@@ -72,38 +80,48 @@ static void pref_set(const char *k, long v) {
 - (void)onPage:(UIButton *)b;
 - (void)onSwitch:(UISwitch *)s;
 - (void)onSlider:(UISlider *)s;
+- (void)onAllOn:(UIButton *)b;
+- (void)onAllOff:(UIButton *)b;
 @end
 
 static DKUI *g_ui = nil;
 static UIView *g_ball = nil, *g_panel = nil;
 static void *g_host = NULL;
 static BOOL   g_open = NO;
-static BOOL   g_page2 = NO;
+static int    g_page = 0;
 static UIView *g_p1[48]; static int g_p1n = 0;
 static UIView *g_p2[48]; static int g_p2n = 0;
+static UIView *g_p3[48]; static int g_p3n = 0;
 
-#define N_SW 4
-#define N_SL 14
+#define N_SW 5
+#define N_SL 21
 
 static UISwitch *g_sw[N_SW];
 static UISlider *g_sl[N_SL];
 static UILabel  *g_slLbl[N_SL];
 
-static const char *k_sw[N_SW] = { "dk_god", "dk_crit", "dk_seckill", "dk_supercrit" };
+static const char *k_sw[N_SW] = { "dk_god", "dk_crit", "dk_seckill", "dk_supercrit", "dk_autopick" };
 static const char *k_sl[N_SL] = { "dk_dmg", "dk_atk", "dk_speed", "dk_aspd", "dk_exp",
                                   "dk_critv", "dk_scv", "dk_hp", "dk_drop", "dk_bspd",
-                                  "dk_range", "dk_hurtdec", "dk_back", "dk_life" };
+                                  "dk_range", "dk_hurtdec", "dk_back", "dk_life",
+                                  "dk_elrate", "dk_elval", "dk_lucky", "dk_heal", "dk_stop",
+                                  "dk_spdpct", "dk_bspdpct" };
 static const char *t_sl[N_SL] = { "伤害倍率", "攻击倍率", "移速", "攻速", "经验倍率",
                                   "暴伤倍率", "超暴伤", "血量上限", "掉落倍率", "子弹速度",
-                                  "攻击范围", "减伤", "击退", "子弹寿命" };
+                                  "攻击范围", "减伤", "击退", "子弹寿命",
+                                  "元素暴击率", "元素暴伤", "幸运", "回血量", "受击硬直",
+                                  "移速%", "子弹速度%" };
 
-static void (*g_set_sw[N_SW])(int) = { dk_set_god, dk_set_crit, dk_set_seckill, dk_set_supercrit };
+static void (*g_set_sw[N_SW])(int) = { dk_set_god, dk_set_crit, dk_set_seckill, dk_set_supercrit, dk_set_autopick };
 static void (*g_set_sl[N_SL])(int) = { dk_set_dmg, dk_set_atk, dk_set_speed, dk_set_aspd, dk_set_exp,
                                        dk_set_critv, dk_set_scv, dk_set_hp, dk_set_drop, dk_set_bspd,
-                                       dk_set_range, dk_set_hurtdec, dk_set_back, dk_set_life };
+                                       dk_set_range, dk_set_hurtdec, dk_set_back, dk_set_life,
+                                       dk_set_elrate, dk_set_elval, dk_set_lucky, dk_set_heal, dk_set_stop,
+                                       dk_set_spdpct, dk_set_bspdpct };
 
 static void P1(UIView *v) { if (g_p1n < 48) g_p1[g_p1n++] = v; }
 static void P2(UIView *v) { if (g_p2n < 48) g_p2[g_p2n++] = v; }
+static void P3(UIView *v) { if (g_p3n < 48) g_p3[g_p3n++] = v; }
 
 static UILabel *mk_lbl(UIView *panel, double y, const char *txt) {
     UILabel *l = [[UILabel alloc] initWithFrame:CGRectMake(14, y, 220, 26)];
@@ -226,7 +244,7 @@ static void fmt_label(UILabel *lbl, const char *prefix, int n) {
         [root addSubview:panel];
 
         UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(14, 8, 150, 26)];
-        [title setText:@"战机助手 v0.5"];
+        [title setText:@"战机助手 v0.7"];
         [title setTextColor:[UIColor colorWithRed:1.0 green:0.84 blue:0.2 alpha:1.0]];
         [title setFont:[UIFont boldSystemFontOfSize:16]];
         [panel addSubview:title];
@@ -293,11 +311,51 @@ static void fmt_label(UILabel *lbl, const char *prefix, int n) {
         g_slLbl[13] = mk_lbl(panel, 510, "子弹寿命 x1"); P2(g_slLbl[13]);
         g_sl[13] = mk_slider(panel, 532, 1.0f, 5.0f, 13); P2(g_sl[13]);
 
+        // ===== page 3 =====
+        g_slLbl[14] = mk_lbl(panel, 42, "元素暴击率 x1"); P3(g_slLbl[14]);
+        g_sl[14] = mk_slider(panel, 64, 1.0f, 5.0f, 14); P3(g_sl[14]);
+
+        g_slLbl[15] = mk_lbl(panel, 116, "元素暴伤 x1"); P3(g_slLbl[15]);
+        g_sl[15] = mk_slider(panel, 138, 1.0f, 10.0f, 15); P3(g_sl[15]);
+
+        g_slLbl[16] = mk_lbl(panel, 190, "幸运 x1"); P3(g_slLbl[16]);
+        g_sl[16] = mk_slider(panel, 212, 1.0f, 10.0f, 16); P3(g_sl[16]);
+
+        g_slLbl[17] = mk_lbl(panel, 264, "回血量 x1"); P3(g_slLbl[17]);
+        g_sl[17] = mk_slider(panel, 286, 1.0f, 10.0f, 17); P3(g_sl[17]);
+
+        g_slLbl[18] = mk_lbl(panel, 338, "受击硬直 x1"); P3(g_slLbl[18]);
+        g_sl[18] = mk_slider(panel, 360, 1.0f, 5.0f, 18); P3(g_sl[18]);
+
+        g_slLbl[19] = mk_lbl(panel, 412, "移速% x1"); P3(g_slLbl[19]);
+        g_sl[19] = mk_slider(panel, 434, 1.0f, 5.0f, 19); P3(g_sl[19]);
+
+        g_slLbl[20] = mk_lbl(panel, 486, "子弹速度% x1"); P3(g_slLbl[20]);
+        g_sl[20] = mk_slider(panel, 508, 1.0f, 5.0f, 20); P3(g_sl[20]);
+
+        P3(mk_lbl(panel, 545, "自动选技能"));
+        g_sw[4] = mk_switch(panel, 542, 4); P3(g_sw[4]);
+
+        // page1 全开/还原 按钮
+        UIButton *bon = [UIButton buttonWithType:1];
+        [bon setFrame:CGRectMake(14, 492, 105, 36)];
+        [bon setTitle:ui_str("全开") forState:0];
+        [bon addTarget:g_ui action:@selector(onAllOn:) forControlEvents:64];
+        [panel addSubview:bon];
+        P1(bon);
+        UIButton *boff = [UIButton buttonWithType:1];
+        [boff setFrame:CGRectMake(128, 492, 105, 36)];
+        [boff setTitle:ui_str("还原") forState:0];
+        [boff addTarget:g_ui action:@selector(onAllOff:) forControlEvents:64];
+        [panel addSubview:boff];
+        P1(boff);
+
         for (int i = 0; i < g_p2n; i++) [g_p2[i] setHidden:YES];
+        for (int i = 0; i < g_p3n; i++) [g_p3[i] setHidden:YES];
 
         // ---- 恢复上次状态 ----
         for (int i = 0; i < N_SW; i++) {
-            long v = pref_get(k_sw[i], 0);
+            long v = pref_get(k_sw[i], (i == 4) ? 1 : 0);
             [g_sw[i] setOn:(v ? YES : NO)];
             g_set_sw[i]((int)(v ? 1 : 0));
         }
@@ -312,7 +370,7 @@ static void fmt_label(UILabel *lbl, const char *prefix, int n) {
         g_panel = panel;
         g_host = (void *)win;
         g_open = NO;
-        g_page2 = NO;
+        g_page = 0;
     }
 }
 
@@ -322,10 +380,13 @@ static void fmt_label(UILabel *lbl, const char *prefix, int n) {
 }
 
 - (void)onPage:(UIButton *)b {
-    g_page2 = !g_page2;
-    for (int i = 0; i < g_p1n; i++) [g_p1[i] setHidden:(g_page2 ? YES : NO)];
-    for (int i = 0; i < g_p2n; i++) [g_p2[i] setHidden:(g_page2 ? NO : YES)];
-    [b setTitle:ui_str(g_page2 ? "上一页" : "下一页") forState:0];
+    g_page = (g_page + 1) % 3;
+    for (int i = 0; i < g_p1n; i++) [g_p1[i] setHidden:(g_page != 0)];
+    for (int i = 0; i < g_p2n; i++) [g_p2[i] setHidden:(g_page != 1)];
+    for (int i = 0; i < g_p3n; i++) [g_p3[i] setHidden:(g_page != 2)];
+    char tb[32];
+    snprintf(tb, sizeof tb, "下一页 %d/3", g_page + 1);
+    [b setTitle:ui_str(tb) forState:0];
 }
 
 - (void)onPan:(UIPanGestureRecognizer *)g {
@@ -360,6 +421,28 @@ static void fmt_label(UILabel *lbl, const char *prefix, int n) {
         g_set_sl[idx](n);
         fmt_label(g_slLbl[idx], t_sl[idx], n);
         pref_set(k_sl[idx], n);
+    }
+}
+
+- (void)onAllOn:(UIButton *)b {
+    for (int i = 0; i < N_SW; i++) { [g_sw[i] setOn:YES]; g_set_sw[i](1); pref_set(k_sw[i], 1); }
+    for (int i = 0; i < N_SL; i++) {
+        float mx = M1fval(g_sl[i], "maximumValue");
+        int n = (int)(mx + 0.5f);
+        V1f(g_sl[i], "setValue:", mx);
+        g_set_sl[i](n);
+        fmt_label(g_slLbl[i], t_sl[i], n);
+        pref_set(k_sl[i], n);
+    }
+}
+
+- (void)onAllOff:(UIButton *)b {
+    for (int i = 0; i < N_SW; i++) { [g_sw[i] setOn:NO]; g_set_sw[i](0); pref_set(k_sw[i], 0); }
+    for (int i = 0; i < N_SL; i++) {
+        V1f(g_sl[i], "setValue:", 1.0f);
+        g_set_sl[i](1);
+        fmt_label(g_slLbl[i], t_sl[i], 1);
+        pref_set(k_sl[i], 1);
     }
 }
 
