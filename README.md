@@ -79,6 +79,7 @@ cd .. && sh tools/build_deb.sh        # → dist/com.minis.dkzj_0.3_iphoneos-arm
 
 ## 版本
 
+- **v0.20** — 撤掉 tweak 内「自动刷关」（改由外部脚本 `autoplay.py` 全自动：OCR+点击，处理开始/选择武器/战斗补给/结算）。回到 8 开关。
 - **v0.19** — 新增「自动刷关」开关（`dk_autoplay`）：hook `BattleResultViewMainModule.OnOpen` → 2s 后调 `OnClickClose` 关结算，5s 后调 `MapViewModule.OnClickStartBtn` 自动开下一把；定时走 `dispatch_after_f` 主队列。调试日志 `dk_dbg.log`（RESULT_OPEN/CLOSE_CALL/START_CALL/MAP_OPEN，跑通后删）。
 - **v0.18** — 「子弹全屏」重做：hook `EntityCharacter.OnUpdate` 每帧记录活怪（g_mons/g_frame）；`hook_UpdateHp` 里怪物挨打时同一份 `TakeDamageData` 对全屏其他活怪各打一遍（伤害倍率+秒杀率照常叠加）→ 一枪清屏。v0.17 的 SetScaleAndReShape 路作废（游戏传的 realScale 恒 0）。
 - **v0.17** — 新增「子弹全屏」开关（`dk_bscreen`）：hook `EntityBullet.SetScaleAndReShape(realScale)`，开关开时 `realScale *= 30` → 子弹判定/模型巨化 → 全屏覆盖。第4页：拾取范围 / 免广告领奖 / 锁等级 Lv.1 / 子弹全屏。
