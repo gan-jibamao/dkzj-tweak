@@ -75,6 +75,7 @@ static uint32_t (*p_method_get_param_count)(const MethodInfo *);
 static const void *(*p_method_get_param)(const MethodInfo *, uint32_t);
 static const void *(*p_method_get_return_type)(const MethodInfo *);
 static char *(*p_type_get_name)(const void *);
+static uint32_t (*p_method_get_flags)(const MethodInfo *, uint32_t *);
 static const MethodInfo *(*p_class_get_method_from_name)(Il2CppClass *, const char *, int);
 static Il2CppClass *(*p_object_get_class)(Il2CppObject *);
 static int (*p_class_is_assignable_from)(Il2CppClass *, Il2CppClass *);
@@ -109,6 +110,7 @@ static int resolve_api(void) {
     R(p_method_get_param, "il2cpp_method_get_param");
     R(p_method_get_return_type, "il2cpp_method_get_return_type");
     R(p_type_get_name, "il2cpp_type_get_name");
+    R(p_method_get_flags, "il2cpp_method_get_flags");
     R(p_class_get_method_from_name, "il2cpp_class_get_method_from_name");
     R(p_object_get_class, "il2cpp_object_get_class");
     R(p_class_is_assignable_from, "il2cpp_class_is_assignable_from");
@@ -546,6 +548,9 @@ static volatile int g_pick_mult = 1;
 static volatile int g_wingcd_on = 0;
 static volatile int g_refresh_on = 0;
 static volatile int g_vit_on = 0;
+static volatile int g_noad = 0;
+
+
 
 
 static void *g_rsr = NULL;
@@ -712,6 +717,17 @@ static void hook_base_open(void *self, void *data, void *rg) {
     int id = *(int *)((char *)arr + 0x20);
     void *fn = (*(void **)self == g_kd_klass && g_sel_danke) ? g_sel_danke : g_sel_base;
     ((void (*)(void *, int, void *))fn)(self, id, NULL);
+}
+
+typedef int (*CKP_FN)(void *, void *, void *, void *, void *);
+static CKP_FN orig_checkvideo = NULL;
+static int hook_checkvideo(void *self, void *onClose, void *onShow, void *onPlayFail, void *getSource) {
+    if (!g_noad || !onClose) return orig_checkvideo(self, onClose, onShow, onPlayFail, getSource);
+    // 免广告: 直接调用 onClose(true)
+    void *mptr = *(void **)((char *)onClose + 0x10);
+    void *target = *(void **)((char *)onClose + 0x20);
+    if (mptr) ((void (*)(void *, int))mptr)(target, 1);
+    return 1;
 }
 
 static void (*orig_drop_checkrange)(void *, void *);
@@ -977,6 +993,14 @@ static int auto_install(void) {
         if (rsr && g_o_refreshcount < 0) g_o_refreshcount = fld_off(rsr, "RefreshCount");
         // 无限体力已撤：服务器校验（VitalityIsNotEnough），客户端改数字无效
 
+        if (!orig_checkvideo) {
+            Il2CppClass *gam2 = find_class("Framework", "GameAdsManager");
+            if (gam2) {
+                const MethodInfo *m = p_class_get_method_from_name(gam2, "CheckAndPlayVideo", 4);
+                if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_checkvideo, (void **)&orig_checkvideo);
+            }
+        }
+
     }
     if (!g_ai_attr) {
         Il2CppClass *ad = find_class("HotFix.Common", "AttributeData");
@@ -1066,6 +1090,7 @@ void dk_set_pick(int v) { g_pick_mult = v < 1 ? 1 : v; }
 void dk_set_wingcd(int v) { g_wingcd_on = v ? 1 : 0; }
 void dk_set_refresh(int v) { g_refresh_on = v ? 1 : 0; }
 void dk_set_vit(int v) { g_vit_on = v ? 1 : 0; }
+void dk_set_noad(int v) { g_noad = v ? 1 : 0; }
 void dk_set_elrate(int v) { g_elrate_mult = v < 1 ? 1 : v; }
 void dk_set_elval(int v) { g_elval_mult = v < 1 ? 1 : v; }
 void dk_set_lucky(int v) { g_lucky_mult = v < 1 ? 1 : v; }
