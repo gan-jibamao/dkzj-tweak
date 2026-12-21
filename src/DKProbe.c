@@ -738,6 +738,47 @@ static void hook_base_open(void *self, void *data, void *rg) {
     ((void (*)(void *, int, void *))fn)(self, id, NULL);
 }
 
+/* ---------- v0.19: 自动刷关（结算自动关 → 回主界面自动点开始） ---------- */
+extern void *dispatch_get_main_queue(void);
+extern unsigned long long dispatch_time(unsigned long long when, long long delta);
+extern void dispatch_after_f(unsigned long long when, void *queue, void *context, void (*work)(void *));
+
+static volatile int g_autoplay = 0;
+static void *g_result_view = NULL, *g_map_view = NULL;
+static void *g_fn_result_close = NULL, *g_fn_map_start = NULL;
+static void (*orig_result_open)(void *, void *, void *) = NULL;
+static void (*orig_map_open)(void *, void *, void *) = NULL;
+
+static void al(const char *m) {
+    char pp[600]; mkpath(pp, sizeof pp, "dk_dbg.log");
+    FILE *f = fopen(pp, "a"); if (!f) return;
+    fprintf(f, "%s\n", m); fclose(f);
+}
+static void ap_close_result(void *ctx) {
+    if (!g_autoplay || !g_result_view || !g_fn_result_close) return;
+    al("CLOSE_CALL");
+    ((void (*)(void *, void *))g_fn_result_close)(g_result_view, NULL);
+}
+static void ap_map_start(void *ctx) {
+    if (!g_autoplay || !g_map_view || !g_fn_map_start) return;
+    al("START_CALL");
+    ((void (*)(void *, void *))g_fn_map_start)(g_map_view, NULL);
+}
+static void hook_result_open(void *self, void *data, void *rg) {
+    orig_result_open(self, data, rg);
+    al("RESULT_OPEN");
+    if (!g_autoplay) return;
+    g_result_view = self;
+    dispatch_after_f(dispatch_time(0, 2000000000LL), dispatch_get_main_queue(), NULL, ap_close_result);
+    dispatch_after_f(dispatch_time(0, 5000000000LL), dispatch_get_main_queue(), NULL, ap_map_start);
+}
+static void hook_map_open(void *self, void *data, void *rg) {
+    orig_map_open(self, data, rg);
+    g_map_view = self;
+    al("MAP_OPEN");
+}
+void dk_set_autoplay(int v) { g_autoplay = v ? 1 : 0; }
+
 static void call_action(void *d) {
     if (!d) return;
     void *mp = *(void **)((char *)d + 0x10);
@@ -1001,6 +1042,20 @@ static int auto_install(void) {
         }
     }
     if (!g_open_hooked) {
+        Il2CppClass *rv = find_class("HotFix", "BattleResultViewMainModule");
+        if (rv) {
+            const MethodInfo *m = p_class_get_method_from_name(rv, "OnOpen", 1);
+            if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_result_open, (void **)&orig_result_open);
+            const MethodInfo *mc = p_class_get_method_from_name(rv, "OnClickClose", 0);
+            if (mc) g_fn_result_close = mi_ptr(mc);
+        }
+        Il2CppClass *mv = find_class("HotFix", "MapViewModule");
+        if (mv) {
+            const MethodInfo *m = p_class_get_method_from_name(mv, "OnOpen", 1);
+            if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_map_open, (void **)&orig_map_open);
+            const MethodInfo *ms = p_class_get_method_from_name(mv, "OnClickStartBtn", 0);
+            if (ms) g_fn_map_start = mi_ptr(ms);
+        }
         Il2CppClass *kb = find_class("HotFix", "BaseSkillSelectViewModule");
         Il2CppClass *rsr = find_class("HotFix.BattleLogic", "RandomSkillResult");
         Il2CppClass *dk = find_class("HotFix", "DankeSkillSelectViewModule");
