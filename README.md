@@ -17,6 +17,17 @@ Unity 2022.3 IL2CPP · arm64 thin · metadata v31 · 目标版本 **1.7.0 (build
 | 暴击 100% | `AttributeData.GetCritRate` → 1.0 (FP=65536) |
 | 秒杀 100% | `AttributeData.GetSecKillRate` → 1.0 |
 
+**第 2 页**（面板右上「下一页」切）：
+
+| 控制 | 实现（il2cpp hook） |
+|---|---|
+| 超级暴击 100% | `AttributeData.GetSuperCritRate` → 1.0 |
+| 暴伤倍率 1–10 | `AttributeData.GetCritValue` ×N |
+| 血量上限 1–10 | `AttributeData.GetHpMax` ×N |
+| 掉落倍率 1–5 | `AttributeData.GetSupperDrop` ×N |
+| 子弹速度 1–5 | `AttributeData.GetOnlyBulletSpeed` ×N |
+| 攻击范围 1–5 | `AttributeData.GetAttackDistance` ×N |
+
 - UI：RK 手写 UIKit（`src/mini_uikit.h`）：球 ✈️ (12,160,60×60) 可拖 → 面板 250×470；每 0.8s rehost 到当前 keyWindow。
 - **去探针**：不写任何日志/命令文件；DKUI 直接调同 dylib 的 `dk_set_god/dmg/atk/speed/aspd/exp/crit/seckill`。
 
@@ -55,6 +66,7 @@ cd .. && sh tools/build_deb.sh        # → dist/com.minis.dkzj_0.3_iphoneos-arm
 
 ## 版本
 
+- **v0.4** — 两页面板：第 2 页 + 超级暴击 / 暴伤倍率 / 血量上限 / 掉落倍率 / 子弹速度 / 攻击范围。
 - **v0.3** — 去探针版（删日志/命令文件通道；UI 直调 setter；标题「战机助手 v0.3」）。
 - **v0.2** — + 攻击倍率 / 移速 / 攻速 / 经验 / 暴击 / 秒杀；面板 8 项。
 - **v0.1** — 无敌 + 伤害倍率 + 悬浮面板（含探针命令通道）。
