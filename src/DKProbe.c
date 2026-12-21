@@ -546,7 +546,6 @@ static void *g_wc = NULL;
 static void *g_hero = NULL;
 static volatile int g_pick_mult = 1;
 static volatile int g_wingcd_on = 0;
-static volatile int g_refresh_on = 0;
 static volatile int g_vit_on = 0;
 static volatile int g_noad = 0;
 
@@ -554,7 +553,7 @@ static volatile int g_noad = 0;
 
 
 static void *g_rsr = NULL;
-static int g_o_absorb = -1, g_o_refreshcount = -1, g_o_wingcd = -1, g_o_wingcur = -1;
+static int g_o_absorb = -1, g_o_wingcd = -1, g_o_wingcur = -1;
 static void *g_drop_klass = NULL;
 
 // memo for AbsorbRange base value (avoid compounding)
@@ -581,9 +580,6 @@ static void watch_hp(void) {
     if (g_wingcd_on) {
         if (g_o_wingcd >= 0) *(long *)((char *)g_hero + g_o_wingcd) = 0;
         if (g_o_wingcur >= 0) *(long *)((char *)g_hero + g_o_wingcur) = 0;
-    }
-    if (g_refresh_on && g_rsr && g_o_refreshcount >= 0) {
-        *(int *)((char *)g_rsr + g_o_refreshcount) = 99;
     }
     long hp = *(long *)((char *)g_hero + 0x1a8);
     if (hp != g_last_hp) {
@@ -1014,7 +1010,6 @@ static int auto_install(void) {
             const MethodInfo *mw = p_class_get_method_from_name(eh, "get_IsWingEnergyFull", 0);
             if (mw) ((MSHookFn)g_msh)(mi_ptr(mw), (void *)hook_wingfull, (void **)&orig_wingfull);
         }
-        if (rsr && g_o_refreshcount < 0) g_o_refreshcount = fld_off(rsr, "RefreshCount");
         // 无限体力已撤：服务器校验（VitalityIsNotEnough），客户端改数字无效
 
         if (!orig_checkvideo) {
@@ -1125,7 +1120,6 @@ void dk_set_scv(int v) { g_scv_mult = v < 1 ? 1 : v; }
 void dk_set_autopick(int v) { g_autopick = v ? 1 : 0; }
 void dk_set_pick(int v) { g_pick_mult = v < 1 ? 1 : v; }
 void dk_set_wingcd(int v) { g_wingcd_on = v ? 1 : 0; }
-void dk_set_refresh(int v) { g_refresh_on = v ? 1 : 0; }
 void dk_set_vit(int v) { g_vit_on = v ? 1 : 0; }
 void dk_set_noad(int v) { g_noad = v ? 1 : 0; }
 void dk_set_elrate(int v) { g_elrate_mult = v < 1 ? 1 : v; }
