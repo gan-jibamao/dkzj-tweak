@@ -975,17 +975,7 @@ static int auto_install(void) {
             if (mw) ((MSHookFn)g_msh)(mi_ptr(mw), (void *)hook_wingfull, (void **)&orig_wingfull);
         }
         if (rsr && g_o_refreshcount < 0) g_o_refreshcount = fld_off(rsr, "RefreshCount");
-        // 无限体力: get_UserVitality 返回 Proto.Common.UserVitality 对象 → 写 value_/maxValue_
-        Il2CppClass *ldm = find_class("HotFix", "LoginDataModule");
-        if (ldm) {
-            const MethodInfo *mv = p_class_get_method_from_name(ldm, "get_UserVitality", 0);
-            if (mv) ((MSHookFn)g_msh)(mi_ptr(mv), (void *)hook_getvitality, (void **)&orig_getvitality);
-        }
-        Il2CppClass *uv = find_class("Proto.Common", "UserVitality");
-        if (uv) {
-            if (g_o_vitval < 0) g_o_vitval = fld_off(uv, "value_");
-            if (g_o_vitmax < 0) g_o_vitmax = fld_off(uv, "maxValue_");
-        }
+        // 无限体力已撤：服务器校验（VitalityIsNotEnough），客户端改数字无效
 
     }
     if (!g_ai_attr) {
