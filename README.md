@@ -79,6 +79,7 @@ cd .. && sh tools/build_deb.sh        # → dist/com.minis.dkzj_0.3_iphoneos-arm
 
 ## 版本
 
+- **v0.16** — 新增「锁等级 Lv.1」开关（`dk_locklv`）：hook `HeroComponentExp.AddExp` 直接吞掉经验 → 永不升级 → 不弹选技能弹窗，靠伤害倍率一路打。第4页：拾取范围滑块 + 免广告领奖 + 锁等级 Lv.1。
 - **v0.15** — 撤「僚机 CD 清零」（每帧写 hero 字段同类风险）。第4页 = 拾取范围滑块 + 免广告领奖开关。
 - **v0.14** — 撤「无限刷新」（每帧写 RandomSkillResult.RefreshCount=99 会卡住选卡界面 → 自动选技能失效）。第4页剩 拾取范围 / 僚机CD清零 / 免广告领奖。
 - **v0.13** — 撤「无限领」GetLeftAdCount hook（服务器 `ErrorCode.PurchaseCountFull` 校验，客户端无效）；保留免广告领奖。

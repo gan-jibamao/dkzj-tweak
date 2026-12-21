@@ -780,6 +780,7 @@ static volatile int g_aspd_mult = 1;
 static volatile int g_crit_on = 0;
 static volatile int g_seckill_on = 0;
 static volatile int g_exp_mult = 1;
+static volatile int g_locklv = 0;
 static volatile int g_atk_mult = 1;
 static volatile int g_critv_mult = 1;
 static volatile int g_supercrit_on = 0;
@@ -908,6 +909,7 @@ static FPV hook_getSecKillRate(void *self, void *rg) {
 static void (*orig_AddExp)(void *, FPV, void *);
 static void hook_AddExp(void *self, FPV fp, void *rg) {
     c_exp++;
+    if (g_locklv) return;                     /* 锁等级：经验不进 → 不升级 → 不弹选技能 */
     if (g_exp_mult > 1) fp *= g_exp_mult;
     orig_AddExp(self, fp, rg);
 }
@@ -1087,6 +1089,7 @@ void dk_set_atk(int v) { g_atk_mult = v < 1 ? 1 : v; }
 void dk_set_speed(int v) { g_speed_mult = v < 1 ? 1 : v; }
 void dk_set_aspd(int v) { g_aspd_mult = v < 1 ? 1 : v; }
 void dk_set_exp(int v) { g_exp_mult = v < 1 ? 1 : v; }
+void dk_set_locklv(int v) { g_locklv = v ? 1 : 0; }
 void dk_set_crit(int v) { g_crit_on = v ? 1 : 0; }
 void dk_set_seckill(int v) { g_seckill_on = v ? 1 : 0; }
 void dk_set_critv(int v) { g_critv_mult = v < 1 ? 1 : v; }
