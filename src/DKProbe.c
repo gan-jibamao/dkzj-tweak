@@ -745,6 +745,12 @@ static int hook_checkvideo(void *self, void *onClose, void *onShow, void *onPlay
     return 1;
 }
 
+static volatile int g_bscreen = 0;
+static void (*orig_setscale)(void *, float, void *);
+static void hook_setscale(void *self, float sc, void *rg) {
+    if (g_bscreen) sc *= 30.0f;               /* 子弹全屏：判定/模型 x30 */
+    orig_setscale(self, sc, rg);
+}
 static void (*orig_drop_checkrange)(void *, void *);
 static void hook_drop_checkrange(void *self, void *rg) {
     if (g_pick_mult > 1 && self && g_o_absorb >= 0) {
@@ -987,6 +993,11 @@ static int auto_install(void) {
             if (ms2) g_sel_danke = mi_ptr(ms2);
             g_kd_klass = dk;
         }
+        Il2CppClass *eb = find_class("HotFix.BattleLogic", "EntityBullet");
+        if (eb) {
+            const MethodInfo *mc = p_class_get_method_from_name(eb, "SetScaleAndReShape", 1);
+            if (mc) ((MSHookFn)g_msh)(mi_ptr(mc), (void *)hook_setscale, (void **)&orig_setscale);
+        }
         Il2CppClass *de = find_class("HotFix.BattleLogic", "DropItemEntity");
         if (de) {
             g_drop_klass = de;
@@ -1090,6 +1101,7 @@ void dk_set_speed(int v) { g_speed_mult = v < 1 ? 1 : v; }
 void dk_set_aspd(int v) { g_aspd_mult = v < 1 ? 1 : v; }
 void dk_set_exp(int v) { g_exp_mult = v < 1 ? 1 : v; }
 void dk_set_locklv(int v) { g_locklv = v ? 1 : 0; }
+void dk_set_bscreen(int v) { g_bscreen = v ? 1 : 0; }
 void dk_set_crit(int v) { g_crit_on = v ? 1 : 0; }
 void dk_set_seckill(int v) { g_seckill_on = v ? 1 : 0; }
 void dk_set_critv(int v) { g_critv_mult = v < 1 ? 1 : v; }
