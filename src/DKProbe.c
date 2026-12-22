@@ -440,6 +440,19 @@ static void hook_UpdateHp(void *self, void *data, void *rg) {
     orig_UpdateHp(self, data, rg);
 }
 
+static volatile int g_sgold_mult = 1, g_sexp_mult = 1;
+static long (*orig_spbe_gold)(void *, void *);
+static long hook_spbe_gold(void *self, void *rg) {
+    long v = orig_spbe_gold(self, rg);
+    if (g_sgold_mult > 1 && v > 0 && v < (1L << 50)) v *= g_sgold_mult;
+    return v;
+}
+static long (*orig_spbe_exp)(void *, void *);
+static long hook_spbe_exp(void *self, void *rg) {
+    long v = orig_spbe_exp(self, rg);
+    if (g_sexp_mult > 1 && v > 0 && v < (1L << 50)) v *= g_sexp_mult;
+    return v;
+}
 static void (*orig_setCHp)(void *, long, void *);
 static volatile unsigned long c_setCHp = 0; static volatile int l_setCHp = 0;
 static void hook_setCHp(void *self, long v, void *rg) {
@@ -969,6 +982,13 @@ static int auto_install(void) {
         }
     }
     if (!g_open_hooked) {
+        Il2CppClass *spbe = find_class("HotFix.BattleLogic", "SinglePlayerBattleEndEvent");
+        if (spbe) {
+            const MethodInfo *m = p_class_get_method_from_name(spbe, "get_Gold", 0);
+            if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_spbe_gold, (void **)&orig_spbe_gold);
+            m = p_class_get_method_from_name(spbe, "get_Exp", 0);
+            if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_spbe_exp, (void **)&orig_spbe_exp);
+        }
         Il2CppClass *kb = find_class("HotFix", "BaseSkillSelectViewModule");
         Il2CppClass *rsr = find_class("HotFix.BattleLogic", "RandomSkillResult");
         Il2CppClass *dk = find_class("HotFix", "DankeSkillSelectViewModule");
@@ -1082,6 +1102,8 @@ static int auto_install(void) {
 
 // ---------- v0.3: 去探针 — UI 直调 setter ----------
 void dk_set_god(int v) { g_god = v ? 1 : 0; }
+void dk_set_sgold(int v) { g_sgold_mult = v < 1 ? 1 : v; }
+void dk_set_sexp(int v) { g_sexp_mult = v < 1 ? 1 : v; }
 void dk_set_dmg(int v) { g_dmg_mult = v < 1 ? 1 : v; }
 void dk_set_atk(int v) { g_atk_mult = v < 1 ? 1 : v; }
 void dk_set_speed(int v) { g_speed_mult = v < 1 ? 1 : v; }

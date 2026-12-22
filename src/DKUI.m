@@ -38,6 +38,8 @@ extern void dk_set_spdpct(int v);
 extern void dk_set_bspdpct(int v);
 extern void dk_set_autopick(int v);
 extern void dk_set_pick(int v);
+extern void dk_set_sgold(int v);
+extern void dk_set_sexp(int v);
 extern void dk_set_noad(int v);
 
 static void *ui_str(const char *utf8) {
@@ -97,7 +99,7 @@ static UIView *g_p3[48]; static int g_p3n = 0;
 static UIView *g_p4[48]; static int g_p4n = 0;
 
 #define N_SW 6
-#define N_SL 22
+#define N_SL 24
 
 static UISwitch *g_sw[N_SW];
 static UISlider *g_sl[N_SL];
@@ -108,19 +110,22 @@ static const char *k_sl[N_SL] = { "dk_dmg", "dk_atk", "dk_speed", "dk_aspd", "dk
                                   "dk_critv", "dk_scv", "dk_hp", "dk_drop", "dk_bspd",
                                   "dk_range", "dk_hurtdec", "dk_back", "dk_life",
                                   "dk_elrate", "dk_elval", "dk_lucky", "dk_heal", "dk_stop",
-                                  "dk_spdpct", "dk_bspdpct", "dk_pick" };
+                                  "dk_spdpct", "dk_bspdpct", "dk_pick",
+                                  "dk_sgold", "dk_sexp" };
 static const char *t_sl[N_SL] = { "伤害倍率", "攻击倍率", "移速", "攻速", "经验倍率",
                                   "暴伤倍率", "超暴伤", "血量上限", "掉落倍率", "子弹速度",
                                   "攻击范围", "减伤", "击退", "子弹寿命",
                                   "元素暴击率", "元素暴伤", "幸运", "回血量", "受击硬直",
-                                  "移速%", "子弹速度%", "拾取范围" };
+                                  "移速%", "子弹速度%", "拾取范围",
+                                  "结算金币", "结算经验" };
 
 static void (*g_set_sw[N_SW])(int) = { dk_set_god, dk_set_crit, dk_set_seckill, dk_set_supercrit, dk_set_autopick, dk_set_noad };
 static void (*g_set_sl[N_SL])(int) = { dk_set_dmg, dk_set_atk, dk_set_speed, dk_set_aspd, dk_set_exp,
                                        dk_set_critv, dk_set_scv, dk_set_hp, dk_set_drop, dk_set_bspd,
                                        dk_set_range, dk_set_hurtdec, dk_set_back, dk_set_life,
                                        dk_set_elrate, dk_set_elval, dk_set_lucky, dk_set_heal, dk_set_stop,
-                                       dk_set_spdpct, dk_set_bspdpct, dk_set_pick };
+                                       dk_set_spdpct, dk_set_bspdpct, dk_set_pick,
+                                       dk_set_sgold, dk_set_sexp };
 
 static void P1(UIView *v) { if (g_p1n < 48) g_p1[g_p1n++] = v; }
 static void P2(UIView *v) { if (g_p2n < 48) g_p2[g_p2n++] = v; }
@@ -248,7 +253,7 @@ static void fmt_label(UILabel *lbl, const char *prefix, int n) {
         [root addSubview:panel];
 
         UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(14, 8, 150, 26)];
-        [title setText:@"战机助手 v0.23"];
+        [title setText:@"战机助手 v0.24"];
         [title setTextColor:[UIColor colorWithRed:1.0 green:0.84 blue:0.2 alpha:1.0]];
         [title setFont:[UIFont boldSystemFontOfSize:16]];
         [panel addSubview:title];
@@ -360,6 +365,12 @@ static void fmt_label(UILabel *lbl, const char *prefix, int n) {
 
         P4(mk_lbl(panel, 120, "免广告领奖"));
         g_sw[5] = mk_switch(panel, 118, 5); P4(g_sw[5]);
+
+        g_slLbl[22] = mk_lbl(panel, 162, "结算金币 x1"); P4(g_slLbl[22]);
+        g_sl[22] = mk_slider(panel, 184, 1.0f, 10.0f, 22); P4(g_sl[22]);
+
+        g_slLbl[23] = mk_lbl(panel, 240, "结算经验 x1"); P4(g_slLbl[23]);
+        g_sl[23] = mk_slider(panel, 262, 1.0f, 10.0f, 23); P4(g_sl[23]);
 
 
 

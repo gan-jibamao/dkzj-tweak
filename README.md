@@ -79,6 +79,7 @@ cd .. && sh tools/build_deb.sh        # → dist/com.minis.dkzj_0.3_iphoneos-arm
 
 ## 版本
 
+- **v0.24** — 新增两个滑块「结算金币」「结算经验」（1–10）：hook `SinglePlayerBattleEndEvent.get_Gold` / `get_Exp` → 返回 ×N（结算界面数字 + 上报 `exp_earn` 一起放大）。第4页：拾取范围 / 免广告领奖 / 结算金币 / 结算经验。
 - **v0.23** — 移除「子弹全屏」（全屏连锁碎击）与「锁等级 Lv.1」两个开关；面板回到 6 开关（无敌锁血/暴击/秒杀/超级暴击/自动选技能/免广告领奖）。第4页 = 拾取范围滑块 + 免广告领奖。
 - **v0.20** — 撤掉 tweak 内「自动刷关」（改由外部脚本 `autoplay.py` 全自动：OCR+点击，处理开始/选择武器/战斗补给/结算）。回到 8 开关。
 - **v0.19** — 新增「自动刷关」开关（`dk_autoplay`）：hook `BattleResultViewMainModule.OnOpen` → 2s 后调 `OnClickClose` 关结算，5s 后调 `MapViewModule.OnClickStartBtn` 自动开下一把；定时走 `dispatch_after_f` 主队列。调试日志 `dk_dbg.log`（RESULT_OPEN/CLOSE_CALL/START_CALL/MAP_OPEN，跑通后删）。
