@@ -415,22 +415,6 @@ static int is_hero_obj(void *self) {
     if (p_class_is_assignable_from) return p_class_is_assignable_from(g_hero_klass, (Il2CppClass *)ok);
     return 0;
 }
-static volatile int g_bscreen = 0;
-static volatile unsigned int g_frame = 0;
-static void *g_mons[512];
-static unsigned int g_mon_frame[512];
-static int g_mon_n = 0;
-static void record_monster(void *self) {
-    for (int i = 0; i < g_mon_n; i++) {
-        if (g_mons[i] == self) { g_mon_frame[i] = g_frame; return; }
-    }
-    if (g_mon_n < 512) { g_mons[g_mon_n] = self; g_mon_frame[g_mon_n] = g_frame; g_mon_n++; }
-}
-static void (*orig_ec_update)(void *, float, void *);
-static void hook_ec_update(void *self, float dt, void *rg) {
-    if (self) record_monster(self);
-    orig_ec_update(self, dt, rg);
-}
 static void (*orig_UpdateHp)(void *, void *, void *);
 static volatile unsigned long c_UpdateHp = 0; static volatile int l_UpdateHp = 0;
 static void hook_UpdateHp(void *self, void *data, void *rg) {
@@ -452,17 +436,6 @@ static void hook_UpdateHp(void *self, void *data, void *rg) {
             lg("DMG tdd self=%p k=%s.%s hv=%ld", self, kns(k), kname(k), *hv);
         }
         if (g_dmg_mult > 1 && *hv > 0) *hv = *hv * g_dmg_mult;
-        orig_UpdateHp(self, data, rg);
-        if (g_bscreen) {
-            for (int i = 0; i < g_mon_n; i++) {
-                void *m = g_mons[i];
-                if (!m || m == self || g_mon_frame[i] != g_frame) continue;
-                if (is_hero_obj(m)) continue;
-                if (*(long *)((char *)m + 0x1a8) <= 0) continue;
-                orig_UpdateHp(m, data, rg);
-            }
-        }
-        return;
     }
     orig_UpdateHp(self, data, rg);
 }
@@ -613,7 +586,6 @@ static void (*orig_blwU0)(void *, void *);
 static unsigned long c_blwU0 = 0; static int l_blwU0 = 0;
 static void hook_blwU0(void *self, void *rg) {
     c_blwU0++;
-    g_frame++;
     if (self && !g_wc && *(void **)self == g_blw_klass) {
         g_wc = *(void **)((char *)self + 0x10);
         if (g_wc) lg("BLW self=%p wc=%p", self, g_wc);
@@ -808,7 +780,6 @@ static volatile int g_aspd_mult = 1;
 static volatile int g_crit_on = 0;
 static volatile int g_seckill_on = 0;
 static volatile int g_exp_mult = 1;
-static volatile int g_locklv = 0;
 static volatile int g_atk_mult = 1;
 static volatile int g_critv_mult = 1;
 static volatile int g_supercrit_on = 0;
@@ -937,7 +908,6 @@ static FPV hook_getSecKillRate(void *self, void *rg) {
 static void (*orig_AddExp)(void *, FPV, void *);
 static void hook_AddExp(void *self, FPV fp, void *rg) {
     c_exp++;
-    if (g_locklv) return;                     /* 锁等级：经验不进 → 不升级 → 不弹选技能 */
     if (g_exp_mult > 1) fp *= g_exp_mult;
     orig_AddExp(self, fp, rg);
 }
@@ -987,8 +957,6 @@ static int auto_install(void) {
         Il2CppClass *eh = find_class("HotFix.BattleLogic", "EntityHero");
         if (ec && eh) {
             const MethodInfo *m;
-            m = p_class_get_method_from_name(ec, "OnUpdate", 1);
-            if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_ec_update, (void **)&orig_ec_update);
             m = p_class_get_method_from_name(ec, "UpdateHp", 1);
             if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_UpdateHp, (void **)&orig_UpdateHp);
             m = p_class_get_method_from_name(ec, "set_CurrentHp", 1);
@@ -1119,8 +1087,6 @@ void dk_set_atk(int v) { g_atk_mult = v < 1 ? 1 : v; }
 void dk_set_speed(int v) { g_speed_mult = v < 1 ? 1 : v; }
 void dk_set_aspd(int v) { g_aspd_mult = v < 1 ? 1 : v; }
 void dk_set_exp(int v) { g_exp_mult = v < 1 ? 1 : v; }
-void dk_set_locklv(int v) { g_locklv = v ? 1 : 0; }
-void dk_set_bscreen(int v) { g_bscreen = v ? 1 : 0; }
 void dk_set_crit(int v) { g_crit_on = v ? 1 : 0; }
 void dk_set_seckill(int v) { g_seckill_on = v ? 1 : 0; }
 void dk_set_critv(int v) { g_critv_mult = v < 1 ? 1 : v; }
