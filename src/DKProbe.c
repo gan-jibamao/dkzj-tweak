@@ -592,7 +592,6 @@ static volatile int g_noad = 0;
 
 
 
-static void *g_rsr = NULL;
 static int g_o_absorb = -1;
 static void *g_drop_klass = NULL;
 
@@ -737,12 +736,6 @@ static void cmd_gp(Buf *o, const char *idx_s) {
 
 
 
-// ---------- v0.7 自动选技能 ----------
-static volatile int g_autopick = 1;
-static int g_o_show = -1;
-static void *g_sel_base = NULL, *g_sel_danke = NULL, *g_kb_klass = NULL, *g_kd_klass = NULL;
-typedef void (*OnOpenF)(void *, void *, void *);
-static OnOpenF orig_base_open = NULL;
 static int g_open_hooked = 0;
 
 static int fld_off(Il2CppClass *k, const char *name) {
@@ -753,20 +746,6 @@ static int fld_off(Il2CppClass *k, const char *name) {
     }
     return -1;
 }
-static void hook_base_open(void *self, void *data, void *rg) {
-    orig_base_open(self, data, rg);
-    if (data) g_rsr = data;
-    if (!g_autopick || !self || !data || g_o_show < 0 || !g_sel_base) return;
-    void *lst = *(void **)((char *)data + g_o_show);
-    if (!lst) return;
-    void *arr = *(void **)((char *)lst + 0x10);
-    int sz = *(int *)((char *)lst + 0x18);
-    if (!arr || sz <= 0) return;
-    int id = *(int *)((char *)arr + 0x20);
-    void *fn = (*(void **)self == g_kd_klass && g_sel_danke) ? g_sel_danke : g_sel_base;
-    ((void (*)(void *, int, void *))fn)(self, id, NULL);
-}
-
 static void call_action(void *d) {
     if (!d) return;
     void *mp = *(void **)((char *)d + 0x10);
@@ -1051,22 +1030,6 @@ static int auto_install(void) {
             if (m) { g_fn_get_bm = (void *(*)(void *, void *))mi_ptr(m); dlogf("get_BattleMgr ok"); }
             else dlogf("get_BattleMgr MISSING");
         } else dlogf("BWC NOT FOUND");
-        Il2CppClass *kb = find_class("HotFix", "BaseSkillSelectViewModule");
-        Il2CppClass *rsr = find_class("HotFix.BattleLogic", "RandomSkillResult");
-        Il2CppClass *dk = find_class("HotFix", "DankeSkillSelectViewModule");
-        if (rsr && g_o_show < 0) g_o_show = fld_off(rsr, "<ShowSkills>k__BackingField");
-        if (kb) {
-            const MethodInfo *m = p_class_get_method_from_name(kb, "OnOpen", 1);
-            const MethodInfo *ms = p_class_get_method_from_name(kb, "OnSelectSkill", 2);
-            if (m) { ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_base_open, (void **)&orig_base_open); g_open_hooked = 1; }
-            if (ms) g_sel_base = mi_ptr(ms);
-            g_kb_klass = kb;
-        }
-        if (dk) {
-            const MethodInfo *ms2 = p_class_get_method_from_name(dk, "OnSelectSkill", 2);
-            if (ms2) g_sel_danke = mi_ptr(ms2);
-            g_kd_klass = dk;
-        }
         Il2CppClass *de = find_class("HotFix.BattleLogic", "DropItemEntity");
         if (de) {
             g_drop_klass = de;
@@ -1096,7 +1059,7 @@ static int auto_install(void) {
                 }
             }
         }
-
+        g_open_hooked = 1;
     }
     if (!g_ai_attr) {
         Il2CppClass *ad = find_class("HotFix.Common", "AttributeData");
@@ -1180,7 +1143,6 @@ void dk_set_hurtdec(int v) { g_hurtdec_mult = v < 1 ? 1 : v; }
 void dk_set_back(int v) { g_back_mult = v < 1 ? 1 : v; }
 void dk_set_life(int v) { g_life_mult = v < 1 ? 1 : v; }
 void dk_set_scv(int v) { g_scv_mult = v < 1 ? 1 : v; }
-void dk_set_autopick(int v) { g_autopick = v ? 1 : 0; }
 void dk_set_pick(int v) { g_pick_mult = v < 1 ? 1 : v; }
 void dk_set_vit(int v) { g_vit_on = v ? 1 : 0; }
 void dk_set_noad(int v) { g_noad = v ? 1 : 0; }
