@@ -624,27 +624,11 @@ static void watch_hp(void) {
 }
 static void (*orig_blwU0)(void *, void *);
 static unsigned long c_blwU0 = 0; static int l_blwU0 = 0;
-static volatile int g_instant = 0, g_instant_done = 0, g_instant_wait = 0;
-static void *(*g_fn_get_bm)(void *, void *) = NULL;
-void dk_set_instant(int v) { g_instant = v ? 1 : 0; }
 static void hook_blwU0(void *self, void *rg) {
     c_blwU0++;
     if (self && *(void **)self == g_blw_klass) {
         void *wc = *(void **)((char *)self + 0x10);
-        if (wc != g_wc) { g_wc = wc; g_instant_done = 0; g_instant_wait = 0; }
-    }
-    if (g_instant && g_wc && !g_instant_done) {
-        if (g_instant_wait == 0) g_instant_wait = 120;
-        else if (--g_instant_wait == 0) {
-            void *mgr = g_fn_get_bm ? g_fn_get_bm(g_wc, NULL) : NULL;
-            if (mgr) {
-                Il2CppClass *mk = p_object_get_class((Il2CppObject *)mgr);
-                const MethodInfo *mi = mk ? p_class_get_method_from_name(mk, "OnProgressFinish", 0) : NULL;
-                dlogf(mi ? "INSTANT CALL" : "INSTANT no OnProgressFinish");
-                if (mi) ((void (*)(void *, void *))mi_ptr(mi))(mgr, NULL);
-                g_instant_done = 1;
-            } else dlogf("INSTANT no mgr");
-        }
+        if (wc != g_wc) g_wc = wc;
     }
     if (g_wc) watch_hp();
     if (l_blwU0 > 0) {
@@ -1024,12 +1008,6 @@ static int auto_install(void) {
                 char bb[128]; snprintf(bb, sizeof bb, "GetExpAdd=%p", (void *)m); dlogf(bb);
             }
         } else dlogf("BRVM NOT FOUND");
-        Il2CppClass *bwc = find_class("HotFix.BattleLogic", "BattleWorldContext");
-        if (bwc) {
-            const MethodInfo *m = p_class_get_method_from_name(bwc, "get_BattleMgr", 0);
-            if (m) { g_fn_get_bm = (void *(*)(void *, void *))mi_ptr(m); dlogf("get_BattleMgr ok"); }
-            else dlogf("get_BattleMgr MISSING");
-        } else dlogf("BWC NOT FOUND");
         Il2CppClass *de = find_class("HotFix.BattleLogic", "DropItemEntity");
         if (de) {
             g_drop_klass = de;

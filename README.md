@@ -80,6 +80,7 @@ cd .. && sh tools/build_deb.sh        # → dist/com.minis.dkzj_0.3_iphoneos-arm
 ## 版本
 
 - **v0.28** — 移除「自动选技能」开关（hook_base_open / g_sel_base / g_sel_danke 全删）。开关 6 个：无敌锁血/暴击/秒杀/超级暴击/免广告领奖/开局结算。
+- **v0.29** — 移除「开局结算」开关（g_instant / get_BattleMgr / OnProgressFinish 调用全删）。开关 5 个：无敌锁血/暴击/秒杀/超级暴击/免广告领奖。
 - **v0.27** — 移除「血量上限」滑块（GetHpMax ×N 全局钩子 — 会影响「星际奇遇」玩法）。滑块 23 个。
 - **v0.26** — ①金币/战斗经验滑块上限 10→100；掉落倍率 5→10；②重新加回「开局结算」开关（dk_instant）：战斗内 BLW.Update 跑 120 帧后 BattleWorldContext.get_BattleMgr → OnProgressFinish。第4页：拾取范围/免广告领奖/金币/战斗经验/开局结算。
 - **v0.25** — 滑块改名：结算金币 →「金币」，结算经验 →「战斗经验」（对齐游戏叫法）。
