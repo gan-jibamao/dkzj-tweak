@@ -30,15 +30,8 @@ typedef struct MethodInfo MethodInfo;
 typedef struct FieldInfo FieldInfo;
 typedef struct Il2CppObject { void *klass; void *monitor; } Il2CppObject;
 
-// ---------- paths / logging ----------
-static const char *home_dir(void) {
-    const char *h = getenv("HOME");
-    return (h && *h) ? h : "/var/mobile";
-}
-static void mkpath(char *out, size_t n, const char *f) {
-    snprintf(out, n, "%s/Documents/%s", home_dir(), f);
-}
-static void lg(const char *fmt, ...) { (void)fmt; }   // 去探针: 不写日志
+// ---------- logging (no-op) ----------
+static void lg(const char *fmt, ...) { (void)fmt; }
 
 // ---------- output buffer ----------
 typedef struct { char *b; int cap; int off; } Buf;
@@ -441,43 +434,33 @@ static void hook_UpdateHp(void *self, void *data, void *rg) {
 }
 
 static volatile int g_sgold_mult = 1, g_sexp_mult = 1;
-static void dlogf(const char *s) {
-    char pp[600]; mkpath(pp, sizeof pp, "dk_dbg.log");
-    FILE *f = fopen(pp, "a"); if (!f) return;
-    fprintf(f, "%s\n", s); fclose(f);
-}
 static long (*orig_spbe_gold)(void *, void *);
 static long hook_spbe_gold(void *self, void *rg) {
     long v = orig_spbe_gold(self, rg);
-    { char b[96]; snprintf(b, sizeof b, "GOLD v=%ld mult=%d", v, g_sgold_mult); dlogf(b); }
     if (g_sgold_mult > 1 && v > 0 && v < (1L << 50)) v *= g_sgold_mult;
     return v;
 }
 static long (*orig_spbe_exp)(void *, void *);
 static long hook_spbe_exp(void *self, void *rg) {
     long v = orig_spbe_exp(self, rg);
-    { char b[96]; snprintf(b, sizeof b, "EXP v=%ld mult=%d", v, g_sexp_mult); dlogf(b); }
     if (g_sexp_mult > 1 && v > 0 && v < (1L << 50)) v *= g_sexp_mult;
     return v;
 }
 static long (*orig_nbe_gold)(void *, void *);
 static long hook_nbe_gold(void *self, void *rg) {
     long v = orig_nbe_gold(self, rg);
-    { char b[96]; snprintf(b, sizeof b, "NBGOLD v=%ld mult=%d", v, g_sgold_mult); dlogf(b); }
     if (g_sgold_mult > 1 && v > 0 && v < (1L << 50)) v *= g_sgold_mult;
     return v;
 }
 static long (*orig_nbe_dgold)(void *, void *);
 static long hook_nbe_dgold(void *self, void *rg) {
     long v = orig_nbe_dgold(self, rg);
-    { char b[96]; snprintf(b, sizeof b, "NBDGOLD v=%ld mult=%d", v, g_sgold_mult); dlogf(b); }
     if (g_sgold_mult > 1 && v > 0 && v < (1L << 50)) v *= g_sgold_mult;
     return v;
 }
 static int (*orig_getexpadd)(void *, void *, void *);
 static int hook_getexpadd(void *self, void *message, void *rg) {
     int v = orig_getexpadd(self, message, rg);
-    { char b[96]; snprintf(b, sizeof b, "EXPADD v=%d mult=%d", v, g_sexp_mult); dlogf(b); }
     if (g_sexp_mult > 1 && v > 0 && v < (1 << 29)) v *= g_sexp_mult;
     return v;
 }
@@ -984,30 +967,23 @@ static int auto_install(void) {
     if (!g_open_hooked) {
         Il2CppClass *spbe = find_class("HotFix.BattleLogic", "SinglePlayerBattleEndEvent");
         if (spbe) {
-            char bb[128]; snprintf(bb, sizeof bb, "SPBE klass=%p", (void *)spbe); dlogf(bb);
             const MethodInfo *m = p_class_get_method_from_name(spbe, "get_Gold", 0);
-            snprintf(bb, sizeof bb, "get_Gold=%p", (void *)m); dlogf(bb);
             if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_spbe_gold, (void **)&orig_spbe_gold);
             m = p_class_get_method_from_name(spbe, "get_Exp", 0);
-            snprintf(bb, sizeof bb, "get_Exp=%p", (void *)m); dlogf(bb);
             if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_spbe_exp, (void **)&orig_spbe_exp);
-        } else dlogf("SPBE NOT FOUND");
+        }
         Il2CppClass *nbe = find_class("HotFix.BattleLogic", "NormalBattleEndEvent");
         if (nbe) {
             const MethodInfo *m = p_class_get_method_from_name(nbe, "get_Gold", 0);
             if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_nbe_gold, (void **)&orig_nbe_gold);
             m = p_class_get_method_from_name(nbe, "get_DropGold", 0);
             if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_nbe_dgold, (void **)&orig_nbe_dgold);
-            { char bb[128]; snprintf(bb, sizeof bb, "NBE gold=%p dgold=%p", (void *)p_class_get_method_from_name(nbe, "get_Gold", 0), (void *)p_class_get_method_from_name(nbe, "get_DropGold", 0)); dlogf(bb); }
-        } else dlogf("NBE NOT FOUND");
+        }
         Il2CppClass *brvm = find_class("HotFix", "BattleResultViewMainModule");
         if (brvm) {
             const MethodInfo *m = p_class_get_method_from_name(brvm, "GetExpAdd", 1);
             if (m) ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getexpadd, (void **)&orig_getexpadd);
-            {
-                char bb[128]; snprintf(bb, sizeof bb, "GetExpAdd=%p", (void *)m); dlogf(bb);
-            }
-        } else dlogf("BRVM NOT FOUND");
+        }
         Il2CppClass *de = find_class("HotFix.BattleLogic", "DropItemEntity");
         if (de) {
             g_drop_klass = de;
