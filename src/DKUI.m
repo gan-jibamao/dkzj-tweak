@@ -117,7 +117,7 @@ static const char *t_sl[N_SL] = { "伤害倍率", "攻击倍率", "移速", "攻
                                   "攻击范围", "减伤", "击退", "子弹寿命",
                                   "元素暴击率", "元素暴伤", "幸运", "回血量", "受击硬直",
                                   "移速%", "子弹速度%", "拾取范围",
-                                  "结算金币", "结算经验" };
+                                  "金币", "战斗经验" };
 
 static void (*g_set_sw[N_SW])(int) = { dk_set_god, dk_set_crit, dk_set_seckill, dk_set_supercrit, dk_set_autopick, dk_set_noad };
 static void (*g_set_sl[N_SL])(int) = { dk_set_dmg, dk_set_atk, dk_set_speed, dk_set_aspd, dk_set_exp,
@@ -253,7 +253,7 @@ static void fmt_label(UILabel *lbl, const char *prefix, int n) {
         [root addSubview:panel];
 
         UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(14, 8, 150, 26)];
-        [title setText:@"战机助手 v0.24"];
+        [title setText:@"战机助手 v0.25"];
         [title setTextColor:[UIColor colorWithRed:1.0 green:0.84 blue:0.2 alpha:1.0]];
         [title setFont:[UIFont boldSystemFontOfSize:16]];
         [panel addSubview:title];
