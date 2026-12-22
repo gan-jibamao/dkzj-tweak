@@ -79,6 +79,7 @@ cd .. && sh tools/build_deb.sh        # → dist/com.minis.dkzj_0.3_iphoneos-arm
 
 ## 版本
 
+- **v0.27** — 移除「血量上限」滑块（GetHpMax ×N 全局钩子 — 会影响「星际奇遇」玩法）。滑块 23 个。
 - **v0.26** — ①金币/战斗经验滑块上限 10→100；掉落倍率 5→10；②重新加回「开局结算」开关（dk_instant）：战斗内 BLW.Update 跑 120 帧后 BattleWorldContext.get_BattleMgr → OnProgressFinish。第4页：拾取范围/免广告领奖/金币/战斗经验/开局结算。
 - **v0.25** — 滑块改名：结算金币 →「金币」，结算经验 →「战斗经验」（对齐游戏叫法）。
 - **v0.24** — 新增两个滑块「结算金币」「结算经验」（1–10）：hook `SinglePlayerBattleEndEvent.get_Gold` / `get_Exp` → 返回 ×N（结算界面数字 + 上报 `exp_earn` 一起放大）。第4页：拾取范围 / 免广告领奖 / 结算金币 / 结算经验。

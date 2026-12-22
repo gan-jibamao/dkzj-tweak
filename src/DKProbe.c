@@ -840,7 +840,6 @@ static volatile int g_exp_mult = 1;
 static volatile int g_atk_mult = 1;
 static volatile int g_critv_mult = 1;
 static volatile int g_supercrit_on = 0;
-static volatile int g_hp_mult = 1;
 static volatile int g_drop_mult = 1;
 static volatile int g_bspd_mult = 1;
 static volatile int g_range_mult = 1;
@@ -901,12 +900,6 @@ static FPV (*orig_getSuperCritRate)(void *, void *);
 static FPV hook_getSuperCritRate(void *self, void *rg) {
     FPV v = orig_getSuperCritRate(self, rg);
     if (g_supercrit_on) v = 65536;
-    return v;
-}
-static FPV (*orig_getHpMax)(void *, void *);
-static FPV hook_getHpMax(void *self, void *rg) {
-    FPV v = orig_getHpMax(self, rg);
-    if (g_hp_mult > 1) v *= g_hp_mult;
     return v;
 }
 static FPV (*orig_getSupperDrop)(void *, void *);
@@ -1136,8 +1129,6 @@ static int auto_install(void) {
             if (m) { ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getCritValue, (void **)&orig_getCritValue); }
             m = p_class_get_method_from_name(ad, "GetSuperCritRate", 0);
             if (m) { ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getSuperCritRate, (void **)&orig_getSuperCritRate); }
-            m = p_class_get_method_from_name(ad, "GetHpMax", 0);
-            if (m) { ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getHpMax, (void **)&orig_getHpMax); }
             m = p_class_get_method_from_name(ad, "GetSupperDrop", 0);
             if (m) { ((MSHookFn)g_msh)(mi_ptr(m), (void *)hook_getSupperDrop, (void **)&orig_getSupperDrop); }
             m = p_class_get_method_from_name(ad, "GetOnlyBulletSpeed", 0);
@@ -1182,7 +1173,6 @@ void dk_set_crit(int v) { g_crit_on = v ? 1 : 0; }
 void dk_set_seckill(int v) { g_seckill_on = v ? 1 : 0; }
 void dk_set_critv(int v) { g_critv_mult = v < 1 ? 1 : v; }
 void dk_set_supercrit(int v) { g_supercrit_on = v ? 1 : 0; }
-void dk_set_hp(int v) { g_hp_mult = v < 1 ? 1 : v; }
 void dk_set_drop(int v) { g_drop_mult = v < 1 ? 1 : v; }
 void dk_set_bspd(int v) { g_bspd_mult = v < 1 ? 1 : v; }
 void dk_set_range(int v) { g_range_mult = v < 1 ? 1 : v; }
